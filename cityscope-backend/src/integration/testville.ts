@@ -29,7 +29,7 @@ const TESTVILLE_CALIBRATION: CalibrationRow = {
 
 const TESTVILLE_METRES: readonly NearestRow[] = [
   { h3: TESTVILLE_CELL, need: 'sm', metres: 400 },
-  { h3: TESTVILLE_CELL, need: 'pk', metres: 130 },
+  { h3: TESTVILLE_CELL, need: 'pk', metres: 90 },
   { h3: TESTVILLE_CELL, need: 'dr', metres: 700 },
 ];
 
@@ -139,7 +139,8 @@ async function seedReach(client: pg.Client): Promise<void> {
   ]);
   const nearest: readonly [need: string, kind: 'poi' | 'park', id: number, metres: number, walk: string][] = [
     ['sm', 'poi', market.rows[0].id, 400, 'LINESTRING(0.00484 0.00523, 0.002 0.005, 0.002 0.002)'],
-    ['pk', 'park', green.rows[0].id, 130, 'LINESTRING(0.00484 0.00523, 0.006 0.006)'],
+    // The walk ends mid-way along the park's south edge, away from the corner (0.006, 0.006), which is where the closest-point fallback lands.
+    ['pk', 'park', green.rows[0].id, 90, 'LINESTRING(0.00484 0.00523, 0.007 0.006)'],
     // A place that no longer exists, as after a reload.
     ['dr', 'poi', 999999, 700, 'LINESTRING(0.00484 0.00523, 0.015 0.007)'],
   ];

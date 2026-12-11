@@ -107,13 +107,13 @@ describe('the reach payload and block card on real PostGIS', () => {
       need: 'pk',
       name: 'Testville Green',
       category: 'park',
-      lng: 0.006,
+      lng: 0.007,
       lat: 0.006,
-      metres: 130,
+      metres: 90,
       minutes: 2,
       walk: [
         [0.00484, 0.00523],
-        [0.006, 0.006],
+        [0.007, 0.006],
       ],
     });
     const empty = { name: null, category: null, lng: null, lat: null, metres: null, minutes: null, walk: null };
