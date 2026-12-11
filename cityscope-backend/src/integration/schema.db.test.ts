@@ -42,7 +42,7 @@ it('rejects a network row without a walk (migration 005)', async () => {
     await db.query(`INSERT INTO reach_cells (city_id, h3, residents, outline, centre)
       VALUES ('probe', '89754e64d33ffff', 1, ST_GeomFromText('POLYGON((0 0,0.001 0,0.001 0.001,0 0))', 4326), ST_SetSRID(ST_MakePoint(0, 0), 4326))`);
     await expect(db.query(`INSERT INTO reach_nearest (city_id, h3, need, place_kind, place_id, metres, method)
-      VALUES ('probe', '89754e64d33ffff', 'sm', 'poi', 1, 100, 'network')`)).rejects.toMatchObject({ code: '23514' });
+      VALUES ('probe', '89754e64d33ffff', 'sm', 'poi', 1, 100, 'network')`)).rejects.toMatchObject({ code: '23514', constraint: 'reach_nearest_walk_for_network' });
   } finally {
     await db.query('ROLLBACK');
   }
@@ -50,6 +50,7 @@ it('rejects a network row without a walk (migration 005)', async () => {
 
 it('refuses to drop a database of a test name that it did not mark', async () => {
   let made = false;
+  await dropMarkedDatabase(admin, PROBE); // clears a marked leftover from a killed replacement test
   try {
     await admin.query(`CREATE DATABASE ${PROBE}`); // unmarked
     made = true;
