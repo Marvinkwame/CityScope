@@ -130,6 +130,12 @@ describe('districts and their statistics on real PostGIS', () => {
     expect(other.body).toEqual({ error: 'District not found' });
   });
 
+  it('has no route for one district outline, which the app never used', async () => {
+    const id = await idOf('testville', 'District A');
+    const res = await fetch(`${app.baseUrl}/api/cities/testville/districts/${id}`);
+    expect(res.status).toBe(404);
+  });
+
   it.each(['abc', '1.5', '-1', '1e3', '2147483648'])(
     'answers 400 for the district id %s, which is not a whole number the database can hold',
     async (id) => {
