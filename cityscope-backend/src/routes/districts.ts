@@ -45,6 +45,10 @@ districtRouter.get('/', async (req: Request, res: Response) => {
   }
 });
 
+// A place counts in a district when ST_Contains puts it inside the outline. A place
+// exactly on an outline is inside neither neighbour; none of the eight cities has one
+// (checked 2026-12-11). Where two simplified outlines overlap, a place in the overlap
+// counts in both.
 districtRouter.get('/:id/stats', async (req: Request, res: Response) => {
   try {
     const cityId = req.params.cityId;

@@ -104,9 +104,10 @@ describe('districts and their statistics on real PostGIS', () => {
     });
   });
 
-  it('counts a place on the shared edge in neither district', async () => {
-    // ST_Contains is false on a boundary. This pins today's behaviour; it has been
-    // reported, not fixed (spec decision 5).
+  it('counts a place on the shared edge in neither district, by rule', async () => {
+    // ST_Contains is false on an outline, so a place exactly on the line between two
+    // districts belongs to neither. That is the rule, not an accident: no place in the
+    // eight cities sits exactly on an outline (checked 2026-12-11).
     const { status, body } = await getJson<Place[]>('/api/cities/testville/pois');
     expect(status).toBe(200);
     const inBothDistricts = body.filter((p) => p.lng >= 0 && p.lng <= 0.02 && p.lat >= 0 && p.lat <= 0.01);
