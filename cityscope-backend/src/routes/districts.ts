@@ -19,7 +19,7 @@ function parseDistrictId(raw: unknown): number | null {
 
 districtRouter.get('/', async (req: Request, res: Response) => {
   try {
-    const cityId = req.params.cityId ?? 'berlin';
+    const cityId = req.params.cityId;
 
     const result = await pool.query(
       `SELECT json_build_object(
@@ -47,7 +47,7 @@ districtRouter.get('/', async (req: Request, res: Response) => {
 
 districtRouter.get('/:id/stats', async (req: Request, res: Response) => {
   try {
-    const cityId = req.params.cityId ?? 'berlin';
+    const cityId = req.params.cityId;
     const id = parseDistrictId(req.params.id);
     if (id === null) {
       res.status(400).json({ error: 'Invalid district id' });

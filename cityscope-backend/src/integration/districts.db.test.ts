@@ -130,6 +130,11 @@ describe('districts and their statistics on real PostGIS', () => {
     expect(other.body).toEqual({ error: 'District not found' });
   });
 
+  it('has no Berlin-only district list from before CityScope had cities', async () => {
+    const res = await fetch(`${app.baseUrl}/api/districts`);
+    expect(res.status).toBe(404);
+  });
+
   it('has no route for one district outline, which the app never used', async () => {
     const id = await idOf('testville', 'District A');
     const res = await fetch(`${app.baseUrl}/api/cities/testville/districts/${id}`);

@@ -10,7 +10,7 @@ export const poiRouter = Router({ mergeParams: true });
 
 poiRouter.get('/', async (req: Request, res: Response) => {
   try {
-    const cityId = req.params.cityId ?? 'berlin';
+    const cityId = req.params.cityId;
 
     const result = await pool.query(
       'SELECT id, name, category, lat, lng FROM pois WHERE city_id = $1 AND category <> ALL($2::text[])',
@@ -25,7 +25,7 @@ poiRouter.get('/', async (req: Request, res: Response) => {
 
 poiRouter.post('/within', async (req: Request, res: Response) => {
   try {
-    const cityId = req.params.cityId ?? 'berlin';
+    const cityId = req.params.cityId;
     const polygon = (req.body as { polygon?: unknown }).polygon;
 
     if (!isPolygonGeometry(polygon)) {
@@ -76,7 +76,7 @@ poiRouter.post('/within', async (req: Request, res: Response) => {
 
 poiRouter.post('/in-isochrone', async (req: Request, res: Response) => {
   try {
-    const cityId = req.params.cityId ?? 'berlin';
+    const cityId = req.params.cityId;
     const contours = (req.body as { contours?: unknown }).contours;
 
     if (!isContourInputArray(contours)) {
