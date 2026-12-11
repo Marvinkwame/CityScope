@@ -97,7 +97,7 @@ cp .env.example .env.local    # set VITE_MAPBOX_TOKEN and VITE_API_URL=http://lo
 npm run dev                   # http://localhost:5173
 ```
 
-**Tests:** `npm test` in either folder (Vitest). GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) runs lint, tests and a production build for the frontend, and a build, a type-check of the scripts and tests for the backend, on every pull request and every push to `main`.
+**Tests:** `npm test` in either folder (Vitest), and `npm run test:db` in the backend runs integration tests of the API on a throwaway local PostGIS database. GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) runs lint, tests and a production build for the frontend, and a build, a type-check of the scripts and tests for the backend, and the database tests against a PostGIS service, on every pull request and every push to `main`.
 
 ## API
 
