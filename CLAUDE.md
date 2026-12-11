@@ -31,6 +31,7 @@ npm test               # Vitest
 npm run dev            # :3001 (tsx watch)
 npm run build          # tsc
 npm test               # Vitest
+npm run test:db        # integration tests on a throwaway local PostGIS database (needs TEST_DATABASE_URL, localhost only; see src/integration/)
 npm run typecheck:scripts           # type-check all of src except tests (tsconfig.scripts.json), which is what lets it include src/scripts
 npm run migrate -- <file>.sql       # apply a migration from src/scripts/migrations/
 npm run fetch:pois -- <city>        # fetch POIs from Overpass -> pois-data-<city>.json
@@ -48,7 +49,7 @@ npm run reach:publish -- <city>     # compress the city's payload into reach_pay
 npm run reach:compare -- <city> [--before <file>]   # read-only: one results-table row (docs/everyday-reach.md), data/reach-before/<city>.json (or --before) vs the published payload
 ```
 
-**CI:** `.github/workflows/ci.yml` runs on every pull request and every push to `main`, on Node 22: frontend `npm ci`, `lint`, `test`, `build`; backend `npm ci`, `build`, `typecheck:scripts`, `test`. No test may need a database, a token or a git-ignored data file, or CI fails.
+**CI:** `.github/workflows/ci.yml` runs on every pull request and every push to `main`, on Node 22: frontend `npm ci`, `lint`, `test`, `build`; backend `npm ci`, `build`, `typecheck:scripts`, `test`; backend database tests (`backend-db`, a PostGIS 18 / 3.6 service container): `npm ci`, `test:db`. `npm test` never needs a database, a token or a git-ignored data file; `npm run test:db` needs a local PostGIS and runs in its own job. CI fails if either breaks.
 
 ## Architecture
 
@@ -91,6 +92,7 @@ Spec: `docs/superpowers/specs/2026-10-17-everyday-reach-design.md` (with "Amendm
 - MUI `sx` styling; dark "cartographer's instrument" theme with three colour roles in `cityscope/src/theme.ts`: `ROLE.you` gold (what the user did — pins, drawn areas, selection, actions), `ROLE.answer` cyan (analysis results), `ROLE.context` warm white (heatmap, district lines). **No colour literals outside `theme.ts`** — use a token, or `alpha()`/`darken()` on one; `cityscope/src/colourGuard.test.ts` fails `npm test` otherwise (plain white and black are allowed).
 - **Commits: granular, one concern each, NO `Co-Authored-By` trailer.** One concern per branch. The user usually commits themselves.
 - **Keep the README short** (pitch, Everyday reach in brief with the headline table, other tools, stack, highlights, quick start, API, deployment, licences; about 1,500 words). Method, measured results, "Where it breaks", the reach data pipeline and data notes go in `docs/everyday-reach.md`, whose images use `images/…` paths.
+- Database tests live in `cityscope-backend/src/integration/*.db.test.ts` and run only through `npm run test:db`. They build marked throwaway databases (`cityscope_test`, `cityscope_test_basic`) from the project's own SQL on the server named by `TEST_DATABASE_URL` (localhost only, no query string), and drop them at the end. No test file there imports `db.ts` or `app.ts` statically (only `startApp` loads them), and dotenv never loads `.env` in a test run (Vite parses it but passes on only `VITE_` keys, and there are none).
 - New features: brainstorm → spec (`docs/superpowers/specs/`) → plan (`docs/superpowers/plans/`) → subagent-driven execution. Specs and plans stay local (git-ignored): never commit them, and never link to them from the README or code.
 
 ## Environment
