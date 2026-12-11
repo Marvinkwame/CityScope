@@ -22,6 +22,9 @@ describe('parseTestServerUrl', () => {
     'postgres://u:p@localhost/postgres#x',
     'mysql://u:p@localhost/postgres',
     'not a url',
+    'http://localhost\\@evil.example/x \\..\\..\\cityscope_test',
+    'https://localhost\\@evil.example/x%zz\\..\\..\\cityscope_test',
+    'socket://localhost/cityscope_test',
   ])('refuses %s', (raw) => expect(() => parseTestServerUrl(raw)).toThrow());
 
   it('never prints the password in an error', () => {
@@ -47,5 +50,8 @@ describe('assertPoolTarget', () => {
     ['postgresql://postgres@localhost:55432/cityscope'],
     ['postgresql://postgres@localhost:55432/cityscope_test?host=ep-example.neon.tech'],
     ['postgres://u:p@ep-example.neon.tech/cityscope_test'],
+    ['http://localhost\\@evil.example/x \\..\\..\\cityscope_test'],
+    ['https://localhost\\@evil.example/x%zz\\..\\..\\cityscope_test'],
+    ['socket://localhost/cityscope_test'],
   ])('throws for %s', (cs) => expect(() => assertPoolTarget(cs, 'cityscope_test')).toThrow());
 });
