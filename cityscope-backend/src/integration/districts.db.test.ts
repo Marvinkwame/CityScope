@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { TEST_DATABASE } from './harness.js';
 import { startApp } from './startApp.js';
 import type { RunningApp } from './startApp.js';
@@ -130,16 +130,12 @@ describe('districts and their statistics on real PostGIS', () => {
     expect(other.body).toEqual({ error: 'District not found' });
   });
 
-  it('answers 500 for a district id that is not a number (pinned; reported)', async () => {
-    // A person would expect 400 or 404. The route logs the failure with console.error;
-    // silenced here so the run's output stays readable.
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    try {
-      const res = await getJson<{ error: string }>('/api/cities/testville/districts/abc/stats');
-      expect(res.status).toBe(500);
-      expect(res.body).toEqual({ error: 'Internal server error' });
-    } finally {
-      spy.mockRestore();
-    }
-  });
+  it.each(['abc', '1.5', '-1', '1e3', '2147483648'])(
+    'answers 400 for the district id %s, which is not a whole number the database can hold',
+    async (id) => {
+      const res = await getJson<{ error: string }>(`/api/cities/testville/districts/${id}/stats`);
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ error: 'Invalid district id' });
+    },
+  );
 });

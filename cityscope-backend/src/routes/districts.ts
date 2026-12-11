@@ -6,6 +6,17 @@ import { MEASUREMENT_ONLY_CATEGORIES } from '../lib/needs.js';
 
 export const districtRouter = Router({ mergeParams: true });
 
+// The largest value of a PostgreSQL integer, the type of districts.id.
+const MAX_DISTRICT_ID = 2_147_483_647;
+
+// A district id from the URL as a number, or null when it is not a whole
+// number the column can hold (the query would fail with a 500 otherwise).
+function parseDistrictId(raw: unknown): number | null {
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw)) return null;
+  const id = Number(raw);
+  return id <= MAX_DISTRICT_ID ? id : null;
+}
+
 districtRouter.get('/', async (req: Request, res: Response) => {
   try {
     const cityId = req.params.cityId ?? 'berlin';
@@ -37,7 +48,11 @@ districtRouter.get('/', async (req: Request, res: Response) => {
 districtRouter.get('/:id/stats', async (req: Request, res: Response) => {
   try {
     const cityId = req.params.cityId ?? 'berlin';
-    const { id } = req.params;
+    const id = parseDistrictId(req.params.id);
+    if (id === null) {
+      res.status(400).json({ error: 'Invalid district id' });
+      return;
+    }
 
     const result = await pool.query(
       `WITH target AS (
