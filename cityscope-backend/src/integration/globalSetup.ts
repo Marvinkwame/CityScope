@@ -15,6 +15,7 @@ import {
   runSqlFiles,
 } from './harness.js';
 import { parseTestServerUrl, testDatabaseUrl } from './testDatabaseUrl.js';
+import { seedTestville } from './testville.js';
 
 // Runs once, in Vitest's main process, before any test file: builds the two marked
 // databases from the project's own SQL and hands their addresses to the tests.
@@ -74,7 +75,7 @@ export async function setup(project: TestProject): Promise<void> {
     // safe to rerun. Data comes only after the rerun, because 003 deletes and repairs
     // invalid districts.
     await runSqlFiles(client, [SETUP_SQL, ...migrationFiles(), ...migrationFiles()]);
-    // Testville is seeded here, after the second run.
+    await seedTestville(client);
   });
 
   const basicUrl = await buildDatabase(server, BASIC_DATABASE, async (client) => {
