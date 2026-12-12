@@ -6,9 +6,20 @@ import { MEASUREMENT_ONLY_CATEGORIES } from '../lib/needs.js';
 
 export const districtRouter = Router({ mergeParams: true });
 
+// The largest value of a PostgreSQL integer, the type of districts.id.
+const MAX_DISTRICT_ID = 2_147_483_647;
+
+// A district id from the URL as a number, or null when it is not a whole
+// number the column can hold (the query would fail with a 500 otherwise).
+function parseDistrictId(raw: unknown): number | null {
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw)) return null;
+  const id = Number(raw);
+  return id <= MAX_DISTRICT_ID ? id : null;
+}
+
 districtRouter.get('/', async (req: Request, res: Response) => {
   try {
-    const cityId = req.params.cityId ?? 'berlin';
+    const cityId = req.params.cityId;
 
     const result = await pool.query(
       `SELECT json_build_object(
@@ -34,10 +45,18 @@ districtRouter.get('/', async (req: Request, res: Response) => {
   }
 });
 
+// A place counts in a district when ST_Contains puts it inside the outline. A place
+// exactly on an outline is inside neither neighbour; none of the eight cities has one
+// (checked 2026-12-11). Where two simplified outlines overlap, a place in the overlap
+// counts in both.
 districtRouter.get('/:id/stats', async (req: Request, res: Response) => {
   try {
-    const cityId = req.params.cityId ?? 'berlin';
-    const { id } = req.params;
+    const cityId = req.params.cityId;
+    const id = parseDistrictId(req.params.id);
+    if (id === null) {
+      res.status(400).json({ error: 'Invalid district id' });
+      return;
+    }
 
     const result = await pool.query(
       `WITH target AS (
@@ -101,32 +120,6 @@ districtRouter.get('/:id/stats', async (req: Request, res: Response) => {
     });
   } catch (err) {
     console.error('Failed to fetch district stats:', err);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
-districtRouter.get('/:id', async (req: Request, res: Response) => {
-  try {
-    const { id } = req.params;
-    const result = await pool.query(
-      'SELECT id, name, ST_AsGeoJSON(geom)::json AS geometry FROM districts WHERE id = $1',
-      [id],
-    );
-
-    if (result.rows.length === 0) {
-      res.status(404).json({ error: 'District not found' });
-      return;
-    }
-
-    const row = result.rows[0];
-    res.json({
-      type: 'Feature',
-      id: row.id,
-      properties: { name: row.name },
-      geometry: row.geometry,
-    });
-  } catch (err) {
-    console.error('Failed to fetch district:', err);
     res.status(500).json({ error: 'Internal server error' });
   }
 });

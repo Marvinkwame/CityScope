@@ -121,6 +121,11 @@ describe('places, drawn areas and isochrone bands on real PostGIS', () => {
     expect(body.areaKm2).toBe(2.462);
   });
 
+  it('has no Berlin-only place list from before CityScope had cities', async () => {
+    const res = await fetch(`${app.baseUrl}/api/pois`);
+    expect(res.status).toBe(404);
+  });
+
   it('answers 400 to a body that is not a polygon', async () => {
     const { status } = await request<{ error: string }>('/api/cities/testville/pois/within', {
       polygon: { type: 'Point', coordinates: [0, 0] },
