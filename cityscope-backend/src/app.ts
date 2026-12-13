@@ -29,7 +29,3 @@ app.use('/api/cities', cityRouter);
 app.use('/api/cities/:cityId/districts', districtRouter);
 app.use('/api/cities/:cityId/pois', poiRouter);
 app.use('/api/cities/:cityId/reach', reachRouter);
-
-// Legacy routes (default to Berlin)
-app.use('/api/districts', districtRouter);
-app.use('/api/pois', poiRouter);

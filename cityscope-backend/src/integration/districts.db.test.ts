@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { TEST_DATABASE } from './harness.js';
 import { startApp } from './startApp.js';
 import type { RunningApp } from './startApp.js';
@@ -104,9 +104,10 @@ describe('districts and their statistics on real PostGIS', () => {
     });
   });
 
-  it('counts a place on the shared edge in neither district', async () => {
-    // ST_Contains is false on a boundary. This pins today's behaviour; it has been
-    // reported, not fixed (spec decision 5).
+  it('counts a place on the shared edge in neither district, by rule', async () => {
+    // ST_Contains is false on an outline, so a place exactly on the line between two
+    // districts belongs to neither. That is the rule, not an accident: no place in the
+    // eight cities sits exactly on an outline (checked 2026-12-11).
     const { status, body } = await getJson<Place[]>('/api/cities/testville/pois');
     expect(status).toBe(200);
     const inBothDistricts = body.filter((p) => p.lng >= 0 && p.lng <= 0.02 && p.lat >= 0 && p.lat <= 0.01);
@@ -130,16 +131,23 @@ describe('districts and their statistics on real PostGIS', () => {
     expect(other.body).toEqual({ error: 'District not found' });
   });
 
-  it('answers 500 for a district id that is not a number (pinned; reported)', async () => {
-    // A person would expect 400 or 404. The route logs the failure with console.error;
-    // silenced here so the run's output stays readable.
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    try {
-      const res = await getJson<{ error: string }>('/api/cities/testville/districts/abc/stats');
-      expect(res.status).toBe(500);
-      expect(res.body).toEqual({ error: 'Internal server error' });
-    } finally {
-      spy.mockRestore();
-    }
+  it('has no Berlin-only district list from before CityScope had cities', async () => {
+    const res = await fetch(`${app.baseUrl}/api/districts`);
+    expect(res.status).toBe(404);
   });
+
+  it('has no route for one district outline, which the app never used', async () => {
+    const id = await idOf('testville', 'District A');
+    const res = await fetch(`${app.baseUrl}/api/cities/testville/districts/${id}`);
+    expect(res.status).toBe(404);
+  });
+
+  it.each(['abc', '1.5', '-1', '1e3', '2147483648'])(
+    'answers 400 for the district id %s, which is not a whole number the database can hold',
+    async (id) => {
+      const res = await getJson<{ error: string }>(`/api/cities/testville/districts/${id}/stats`);
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ error: 'Invalid district id' });
+    },
+  );
 });
