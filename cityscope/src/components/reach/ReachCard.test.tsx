@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import type { CellCard } from '../../lib/reach/model';
+import type { CellCard, ReachPayload } from '../../lib/reach/model';
 import { useReachStore } from '../../store/reachStore';
 import { heldAnswer, stubApi } from '../../test/fetchStub';
 import type { StubAnswer, StubCall } from '../../test/fetchStub';
@@ -25,10 +25,17 @@ const placeList = () => screen.queryByRole('list', { name: 'Nearest everyday pla
 const findPlaces = async () =>
   within(await screen.findByRole('list', { name: 'Nearest everyday places' })).getAllByRole('listitem');
 
+type Route = (call: StubCall) => StubAnswer | Promise<StubAnswer>;
+
+/** One build of the map's data, the same however often it is asked for. */
+function currentMapData(): Route {
+  const body = reachPayload({ builtAt: nextBuild() });
+  return () => ({ status: 200, body });
+}
+
 /** Everyday reach on, the map's data loaded, and the far block h2 selected. */
-function openBlock(card: (call: StubCall) => StubAnswer | Promise<StubAnswer>) {
-  const payload = reachPayload({ builtAt: nextBuild() });
-  const calls = stubApi({ [REACH_PATH]: () => ({ status: 200, body: payload }), [cellPath('h2')]: card });
+function openBlock(card: Route, mapData: Route = currentMapData()) {
+  const calls = stubApi({ [REACH_PATH]: mapData, [cellPath('h2')]: card });
   useReachStore.setState({ enabled: true });
   const { user } = renderWithProviders(<ReachCard />);
   select('h2');
@@ -68,6 +75,20 @@ it('shows a loading line, then each need with its minutes and whether it is with
   expect(screen.queryByText(STALE_NOTE)).not.toBeInTheDocument();
 });
 
+it('marks each need by the chosen time, and leaves an unchosen need unmarked', async () => {
+  openBlock(upToDate);
+  expect((await findPlaces())[0]).toHaveTextContent('not within');
+
+  act(() => useReachStore.getState().setMinutes(20));
+  const [supermarket, pharmacy] = await findPlaces();
+  expect(supermarket).toHaveTextContent('within');
+  expect(supermarket).not.toHaveTextContent('not within');
+  expect(pharmacy).not.toHaveTextContent('not chosen');
+
+  act(() => useReachStore.getState().toggleNeed('ph'));
+  expect((await findPlaces())[1]).toHaveTextContent('not chosen');
+});
+
 it('the close button clears the selected block', async () => {
   const { user } = openBlock(upToDate);
   await findPlaces();
@@ -89,6 +110,22 @@ it('replaces a card that no longer matches the map with a fresh one', async () =
 
   expect(await screen.findByText('Test Supermarket')).toBeInTheDocument();
   expect(screen.queryByText(STALE_NOTE)).not.toBeInTheDocument();
+});
+
+it('replaces map data older than the card with the current build', async () => {
+  const current = reachPayload({ builtAt: nextBuild() });
+  // An older build, kept by the browser: the supermarket was 15 minutes away then.
+  const old: ReachPayload = reachPayload({ builtAt: nextBuild() });
+  old.features[1].properties.sm = 1200;
+  const { answer, release } = heldAnswer();
+  openBlock(upToDate, ({ cache }) => (cache === 'reload' ? answer : { status: 200, body: old }));
+  expect(await screen.findByText(STALE_NOTE)).toBeInTheDocument();
+  expect((await findPlaces())[0]).toHaveTextContent('~15 min');
+
+  act(() => release({ status: 200, body: current }));
+
+  await waitFor(() => expect(screen.queryByText(STALE_NOTE)).not.toBeInTheDocument());
+  expect((await findPlaces())[0]).toHaveTextContent('~20 min');
 });
 
 it('fetches a stale card and the map data past the browser cache once, even if they still differ', async () => {

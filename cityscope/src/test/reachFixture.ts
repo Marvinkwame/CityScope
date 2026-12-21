@@ -34,7 +34,7 @@ function blockFeature(properties: ReachProperties, lng: number): ReachFeature {
     [lng + 0.001, lat + 0.001],
     [lng, lat],
   ];
-  return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties };
+  return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: { ...properties } };
 }
 
 export function reachPayload({
