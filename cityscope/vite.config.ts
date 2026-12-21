@@ -17,6 +17,9 @@ export default defineConfig({
           include: ['src/**/*.test.tsx'],
           environment: 'jsdom',
           setupFiles: ['src/test/setup.ts'],
+          // Only there to stop a hang: jsdom works out styles slowly, and a
+          // busy machine makes a test several times slower.
+          testTimeout: 30_000,
         },
       },
     ],
