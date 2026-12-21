@@ -2,7 +2,11 @@ type MediaMatcher = (query: string) => boolean;
 
 const REDUCED_MOTION = 'prefers-reduced-motion: reduce';
 
-/** A wide screen. Reduced motion is on in every test, so MUI's transitions take no time. */
+/**
+ * A wide screen. Reduced motion is on in every test, so the transitions that
+ * respect it take no time (the reach panel's and the map cards'; the heatmap
+ * key's does not).
+ */
 export const DESKTOP: MediaMatcher = (query) => query.includes(REDUCED_MOTION);
 
 /** Below MUI's `sm` breakpoint. */
