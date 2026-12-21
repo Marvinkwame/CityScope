@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
+import { useReachStore } from '../../store/reachStore';
 import { stubApi } from '../../test/fetchStub';
 import { REACH_PATH, reachPayload } from '../../test/reachFixture';
 import { renderWithProviders } from '../../test/render';
@@ -53,6 +54,9 @@ it('choosing another time stop changes the headline', async () => {
   // The far supermarket is exactly 20 minutes away, and "within" includes the limit.
   const changed = await headline("of residents live within 20 minutes' walk of all six everyday needs");
   expect(changed.getByText('100%')).toBeInTheDocument();
+  // The headline also follows a slider still being dragged. The map, the block
+  // card and the link read the store.
+  expect(useReachStore.getState().minutes).toBe(20);
 });
 
 it('turning a need off changes the headline', async () => {
