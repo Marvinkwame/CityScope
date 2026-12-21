@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Map as MapboxMap } from 'mapbox-gl';
 import { useCityStore } from '../store/cityStore';
 import type { City } from '../store/cityStore';
+import { useDrawStore } from '../store/drawStore';
+import type { PolygonGeometry } from '../store/drawStore';
 import { useFeatureStore } from '../store/featureStore';
 import { useGeoSearchStore } from '../store/geoSearchStore';
 import { useHeatmapStore } from '../store/heatmapStore';
@@ -12,7 +14,7 @@ import { useReachStore } from '../store/reachStore';
 import { useRouteStore } from '../store/routeStore';
 import { resetStores } from '../test/stores';
 import type { ShareReach, ShareState } from './shareCodec';
-import { applyShareState, isHydrating } from './shareState';
+import { applyShareState, collectShareState, isHydrating } from './shareState';
 
 const BERLIN: City = {
   id: 'berlin', name: 'Berlin', country: 'Germany', centerLng: 13.4, centerLat: 52.5, defaultZoom: 11, bounds: null,
@@ -32,11 +34,27 @@ const LINK: ShareState = {
   is3D: true,
 };
 
+const ORIGIN = { lng: 139.75, lat: 35.68 };
+const POLYGON: PolygonGeometry = {
+  type: 'Polygon',
+  coordinates: [[[139.7, 35.6], [139.8, 35.6], [139.8, 35.7], [139.7, 35.6]]],
+};
+
 /** Opens a link on a map that only records where it is told to go. */
 function open(link: ShareState) {
   const jumpTo = vi.fn();
   applyShareState(link, { jumpTo } as unknown as MapboxMap, [BERLIN, TOKYO]);
   return jumpTo;
+}
+
+/** A map standing at a link's view. */
+function mapAt({ lng, lat, zoom, bearing, pitch }: ShareState['view']): MapboxMap {
+  return {
+    getCenter: () => ({ lng, lat }),
+    getZoom: () => zoom,
+    getBearing: () => bearing,
+    getPitch: () => pitch,
+  } as unknown as MapboxMap;
 }
 
 afterEach(() => {
@@ -58,11 +76,14 @@ describe('applyShareState', () => {
   });
 
   it('a tool in the same link wins over reach', () => {
-    const origin = { lng: 139.75, lat: 35.68 };
-    open({ ...LINK, reach: REACH, tool: { kind: 'isochrone', profile: 'cycling', contourMinutes: [10, 20], origin } });
+    open({
+      ...LINK,
+      reach: REACH,
+      tool: { kind: 'isochrone', profile: 'cycling', contourMinutes: [10, 20], origin: ORIGIN },
+    });
 
     expect(useIsochroneStore.getState()).toMatchObject({
-      enabled: true, profile: 'cycling', contourMinutes: [10, 20], origin,
+      enabled: true, profile: 'cycling', contourMinutes: [10, 20], origin: ORIGIN,
     });
     expect(useReachStore.getState().enabled).toBe(false);
   });
@@ -81,8 +102,9 @@ describe('applyShareState', () => {
     });
     useHeatmapStore.getState().setClickOrigin(point);
     useGeoSearchStore.getState().setResult({ ...point, placeName: 'Berlin' });
-    useRouteStore.getState().setEnabled(true);
-    useRouteStore.getState().setOrigin(point);
+    useIsochroneStore.setState({ enabled: true, origin: point });
+    useRouteStore.setState({ enabled: true, origin: point, destination: point });
+    useDrawStore.setState({ enabled: true, polygon: POLYGON });
     useReachStore.setState({ enabled: true, selectedCell: 'h2' });
 
     open(LINK);
@@ -90,7 +112,9 @@ describe('applyShareState', () => {
     expect(useFeatureStore.getState().selectedFeature).toBeNull();
     expect(useHeatmapStore.getState().clickOrigin).toBeNull();
     expect(useGeoSearchStore.getState().result).toBeNull();
-    expect(useRouteStore.getState()).toMatchObject({ enabled: false, origin: null });
+    expect(useIsochroneStore.getState()).toMatchObject({ enabled: false, origin: null });
+    expect(useRouteStore.getState()).toMatchObject({ enabled: false, origin: null, destination: null });
+    expect(useDrawStore.getState()).toMatchObject({ enabled: false, polygon: null });
     expect(useReachStore.getState()).toMatchObject({ enabled: false, selectedCell: null });
   });
 
@@ -108,5 +132,27 @@ describe('applyShareState', () => {
     expect(isHydrating()).toBe(true);
     vi.runAllTimers();
     expect(isHydrating()).toBe(false);
+  });
+});
+
+describe('collectShareState', () => {
+  const links: [string, ShareState][] = [
+    ['a view alone', LINK],
+    ['Everyday reach with a block', { ...LINK, reach: REACH }],
+    [
+      'an isochrone',
+      { ...LINK, tool: { kind: 'isochrone', profile: 'cycling', contourMinutes: [10, 20], origin: ORIGIN } },
+    ],
+    [
+      'a route',
+      { ...LINK, tool: { kind: 'route', profile: 'driving', origin: ORIGIN, destination: { lng: 139.8, lat: 35.7 } } },
+    ],
+    ['a drawn area', { ...LINK, tool: { kind: 'draw', polygon: POLYGON } }],
+  ];
+
+  it.each(links)('after opening a link to %s, gives the same link back', (_name, link) => {
+    open(link);
+
+    expect(collectShareState(mapAt(link.view))).toEqual(link);
   });
 });
