@@ -30,3 +30,12 @@ export function stubApi(routes: Record<string, StubRoute>): StubCall[] {
   });
   return calls;
 }
+
+/** An answer the test holds back: return `answer` from a route, and `release` it when the page should get it. */
+export function heldAnswer(): { answer: Promise<StubAnswer>; release: (answer: StubAnswer) => void } {
+  let release: (answer: StubAnswer) => void = () => {};
+  const answer = new Promise<StubAnswer>((resolve) => {
+    release = resolve;
+  });
+  return { answer, release };
+}
