@@ -3,9 +3,15 @@ import type { Map as MapboxMap } from 'mapbox-gl';
 import { expect, it, vi } from 'vitest';
 import { SHARE_HASH_PREFIX, decodeState, encodeState } from '../lib/shareCodec';
 import type { ShareState } from '../lib/shareCodec';
+import { useCityStore } from '../store/cityStore';
 import type { City } from '../store/cityStore';
+import { useDrawStore } from '../store/drawStore';
+import type { PolygonGeometry } from '../store/drawStore';
+import { useIsochroneStore } from '../store/isochroneStore';
+import { useLayerStore } from '../store/layerStore';
 import { useMapStore } from '../store/mapStore';
 import { useReachStore } from '../store/reachStore';
+import { useRouteStore } from '../store/routeStore';
 import { heldAnswer, stubApi } from '../test/fetchStub';
 import type { StubAnswer } from '../test/fetchStub';
 import { renderHookWithProviders } from '../test/render';
@@ -30,12 +36,17 @@ const LINK: ShareState = {
 /** A map that records jumps and can be moved. jsdom has no WebGL for a real one. */
 function fakeMap() {
   let lng = 13.4;
-  const moveEnd = new Set<() => void>();
+  const listeners = new Map<string, Set<() => void>>();
+  const listening = (event: string) => {
+    const forEvent = listeners.get(event) ?? new Set();
+    listeners.set(event, forEvent);
+    return forEvent;
+  };
   const jumpTo = vi.fn();
   const map = {
     jumpTo,
-    on: (_event: 'moveend', listener: () => void) => moveEnd.add(listener),
-    off: (_event: 'moveend', listener: () => void) => moveEnd.delete(listener),
+    on: (event: string, listener: () => void) => listening(event).add(listener),
+    off: (event: string, listener: () => void) => listening(event).delete(listener),
     getCenter: () => ({ lng, lat: 52.5 }),
     getZoom: () => 11,
     getBearing: () => 0,
@@ -43,7 +54,7 @@ function fakeMap() {
   } as unknown as MapboxMap;
   const moveTo = (nextLng: number) => {
     lng = nextLng;
-    moveEnd.forEach((listener) => listener());
+    listening('moveend').forEach((listener) => listener());
   };
   return { map, jumpTo, moveTo };
 }
@@ -86,8 +97,10 @@ it('leaves a hash that is not a share link alone', async () => {
   const { result } = renderShareSync();
   await waitFor(() => expect(result.current).toEqual(CITIES));
 
+  vi.useFakeTimers();
   const { map, jumpTo } = fakeMap();
   setMap(map);
+  advance(1000);
 
   expect(jumpTo).not.toHaveBeenCalled();
   expect(useReachStore.getState().enabled).toBe(false);
@@ -115,13 +128,19 @@ it('does not write a link before the page has restored', async () => {
   expect(useReachStore.getState().minutes).toBe(10);
 });
 
-it('writes the link 400 ms after the last change', async () => {
+/** A page opened without a link, past the point of restoring one, with the clock stopped. */
+async function openPlainPage() {
   stubApi({ '/api/cities': () => CITY_LIST });
   const { result } = renderShareSync();
-  const { map, moveTo } = fakeMap();
-  setMap(map);
+  const page = fakeMap();
+  setMap(page.map);
   await waitFor(() => expect(result.current).toEqual(CITIES));
   vi.useFakeTimers();
+  return page;
+}
+
+it('writes the link 400 ms after the last change', async () => {
+  const { moveTo } = await openPlainPage();
 
   act(() => useReachStore.getState().setEnabled(true));
   advance(399);
@@ -134,4 +153,42 @@ it('writes the link 400 ms after the last change', async () => {
   moveTo(13.5);
   advance(400);
   expect(sharedState()).toMatchObject({ view: { lng: 13.5 }, reach: { t: 20 } });
+});
+
+const POINT = { lng: 13.41, lat: 52.51 };
+const CITY_CENTRE = { lng: 13.4, lat: 52.5 };
+const POLYGON: PolygonGeometry = {
+  type: 'Polygon',
+  coordinates: [[[13.3, 52.5], [13.4, 52.5], [13.4, 52.6], [13.3, 52.5]]],
+};
+
+const changes: [string, () => void, object][] = [
+  ['the city', () => useCityStore.getState().setCity(CITIES[1]), { city: 'tokyo' }],
+  ['a layer', () => useLayerStore.getState().toggleLayer('districts'), { layers: { districts: true } }],
+  ['3D', () => useMapStore.getState().setIs3D(true), { is3D: true }],
+  ['Everyday reach', () => useReachStore.getState().setEnabled(true), { reach: { t: 15 } }],
+  [
+    'the isochrone',
+    () => useIsochroneStore.setState({ enabled: true, origin: POINT }),
+    { tool: { kind: 'isochrone', origin: POINT } },
+  ],
+  [
+    'the route',
+    () => useRouteStore.setState({ enabled: true, origin: POINT, destination: CITY_CENTRE }),
+    { tool: { kind: 'route', origin: POINT, destination: CITY_CENTRE } },
+  ],
+  [
+    'the drawn area',
+    () => useDrawStore.setState({ enabled: true, polygon: POLYGON }),
+    { tool: { kind: 'draw', polygon: POLYGON } },
+  ],
+];
+
+it.each(changes)('changing %s updates the link', async (_name, change, expected) => {
+  await openPlainPage();
+
+  act(change);
+  advance(400);
+
+  expect(sharedState()).toMatchObject(expected);
 });
