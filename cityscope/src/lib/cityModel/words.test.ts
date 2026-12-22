@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { NEED_IDS, REACH_MINUTES } from '../reach/model';
+import type { NeedId } from '../reach/model';
+import { commonStops, coverageWords, hardestLine, partnerFor, reachSentence } from './words';
+
+/** London's shares within 10 minutes. */
+const LONDON: Record<NeedId, number> = { sm: 0.66, ph: 0.74, dr: 0.71, sc: 0.91, pk: 0.91, st: 0.54 };
+
+describe('reachSentence', () => {
+  it.each<[readonly NeedId[], number, string]>([
+    [NEED_IDS, 10, 'can walk to all six within 10 minutes'],
+    [['sm', 'ph', 'dr', 'sc'], 15, 'can walk to all four within 15 minutes'],
+    [['sm', 'pk', 'st'], 5, 'can walk to all three within 5 minutes'],
+    [['sm', 'pk'], 5, 'can walk to both within 5 minutes'],
+    [['sm'], 5, 'can walk to a supermarket within 5 minutes'],
+  ])('finishes the figure for %j in %i minutes', (needs, minutes, sentence) => {
+    expect(reachSentence(needs, minutes)).toBe(sentence);
+  });
+});
+
+describe('coverageWords', () => {
+  it('says what is covered and how many people that is', () => {
+    expect(coverageWords({ coverage: 'all 33 boroughs', residents: 9_800_000 })).toBe('All 33 boroughs, 9.8 M residents');
+    expect(coverageWords({ coverage: 'whole city', residents: 888_663 })).toBe('Whole city, 889,000 residents');
+  });
+});
+
+describe('hardestLine', () => {
+  it('names the chosen need the fewest people can reach', () => {
+    expect(hardestLine(LONDON, NEED_IDS)).toBe('Hardest to reach: stations, 54%');
+    expect(hardestLine(LONDON, ['sm', 'ph'])).toBe('Hardest to reach: supermarkets, 66%');
+  });
+
+  it('takes the first in the order shown when two are level', () => {
+    expect(hardestLine(LONDON, ['pk', 'sc'])).toBe('Hardest to reach: schools, 91%');
+  });
+
+  it('says nothing about a single need, whose share is already the figure', () => {
+    expect(hardestLine(LONDON, ['st'])).toBeNull();
+  });
+});
+
+describe('commonStops', () => {
+  it('keeps the times both cities offer', () => {
+    expect(commonStops([5, 10, 15, 20], [10, 15])).toEqual([10, 15]);
+  });
+
+  it("uses the other city's times while one is loading, and all of them while both are", () => {
+    expect(commonStops(undefined, [10, 15])).toEqual([10, 15]);
+    expect(commonStops([5, 10], undefined)).toEqual([5, 10]);
+    expect(commonStops(undefined, undefined)).toEqual(REACH_MINUTES);
+  });
+});
+
+describe('partnerFor', () => {
+  it('is London, or Paris beside London', () => {
+    expect(partnerFor('berlin')).toBe('london');
+    expect(partnerFor('paris')).toBe('london');
+    expect(partnerFor('london')).toBe('paris');
+  });
+});
