@@ -4,6 +4,7 @@ import { useLayerStore } from '../store/layerStore';
 import { useMapStore } from '../store/mapStore';
 import { useIsochroneStore } from '../store/isochroneStore';
 import { useRouteStore } from '../store/routeStore';
+import { useCompareStore } from '../store/compareStore';
 import { useDrawStore } from '../store/drawStore';
 import { useFeatureStore } from '../store/featureStore';
 import { useHeatmapStore } from '../store/heatmapStore';
@@ -22,6 +23,7 @@ export function collectShareState(map: MapboxMap): ShareState {
   const route = useRouteStore.getState();
   const draw = useDrawStore.getState();
   const reach = useReachStore.getState();
+  const compare = useCompareStore.getState();
 
   let tool: ShareState['tool'];
   if (iso.enabled && iso.origin) {
@@ -42,6 +44,7 @@ export function collectShareState(map: MapboxMap): ShareState {
     ...(reach.enabled
       ? { reach: { t: reach.minutes, n: reach.needs, ...(reach.selectedCell ? { c: reach.selectedCell } : {}) } }
       : {}),
+    ...(compare.open ? { compare: { a: compare.a, b: compare.b, t: compare.minutes, n: compare.needs } } : {}),
   };
 }
 
@@ -93,6 +96,14 @@ export function applyShareState(state: ShareState, map: MapboxMap, cities: City[
     rs.setNeeds(reach.n);
     rs.selectCell(reach.c ?? null);
     rs.setEnabled(true);
+  }
+
+  const comparison = useCompareStore.getState();
+  const compared = state.compare;
+  if (compared && [compared.a, compared.b].every((id) => cities.some((c) => c.id === id))) {
+    comparison.openWith({ a: compared.a, b: compared.b, minutes: compared.t, needs: compared.n });
+  } else {
+    comparison.close();
   }
 
   map.jumpTo({

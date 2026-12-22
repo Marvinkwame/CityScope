@@ -20,6 +20,14 @@ export interface ShareReach {
   c?: string;
 }
 
+/** Two cities compared over the map: their ids, the time limit and the chosen needs. */
+export interface ShareCompare {
+  a: string;
+  b: string;
+  t: ReachMinutes;
+  n: NeedId[];
+}
+
 export interface ShareState {
   v: 1;
   city: string;
@@ -28,6 +36,7 @@ export interface ShareState {
   is3D: boolean;
   tool?: ShareTool;
   reach?: ShareReach;
+  compare?: ShareCompare;
 }
 
 /** A tool or the heatmap owns the map, so a link carrying both shows them, not reach. */
@@ -127,14 +136,29 @@ function parseTool(v: unknown): ShareTool | undefined {
 /** Same test as the backend's isH3CellId: a resolution-9 H3 cell. */
 const H3_CELL = /^89[0-9a-f]{13}$/;
 
+/** The time and needs a reach entry and a comparison both carry, or undefined when either is invalid. */
+function parseQuestion({ t, n }: Record<string, unknown>): { t: ReachMinutes; n: NeedId[] } | undefined {
+  if (!isReachMinutes(t)) return undefined;
+  if (!Array.isArray(n) || n.length === 0 || !n.every(isNeedId)) return undefined;
+  return { t, n: canonicalNeeds(n) };
+}
+
 /** Validates the reach entry; an invalid one is dropped, and only a bad `c` is dropped alone. */
 function parseReach(v: unknown): ShareReach | undefined {
   if (typeof v !== 'object' || v === null) return undefined;
   const r = v as Record<string, unknown>;
-  if (!isReachMinutes(r.t)) return undefined;
-  if (!Array.isArray(r.n) || r.n.length === 0 || !r.n.every(isNeedId)) return undefined;
+  const question = parseQuestion(r);
   const c = typeof r.c === 'string' && H3_CELL.test(r.c) ? r.c : undefined;
-  return { t: r.t, n: canonicalNeeds(r.n), ...(c ? { c } : {}) };
+  return question && { ...question, ...(c ? { c } : {}) };
+}
+
+/** Validates the comparison. Whether its cities exist is for the city list to say, in applyShareState. */
+function parseCompare(v: unknown): ShareCompare | undefined {
+  if (typeof v !== 'object' || v === null) return undefined;
+  const { a, b, ...rest } = v as Record<string, unknown>;
+  if (typeof a !== 'string' || typeof b !== 'string' || a === b) return undefined;
+  const question = parseQuestion(rest);
+  return question && { a, b, ...question };
 }
 
 /**
@@ -161,6 +185,7 @@ export function decodeState(raw: string): ShareState | null {
 
     const tool = parseTool(obj.tool);
     const reach = parseReach(obj.reach);
+    const compare = parseCompare(obj.compare);
 
     return {
       v: 1,
@@ -181,6 +206,7 @@ export function decodeState(raw: string): ShareState | null {
       is3D: obj.is3D,
       ...(tool ? { tool } : {}),
       ...(reach ? { reach } : {}),
+      ...(compare ? { compare } : {}),
     };
   } catch {
     return null;
