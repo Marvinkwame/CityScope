@@ -17,16 +17,33 @@ export const STANDING_BUILDINGS: ExpressionSpecification = [
   ['!=', ['get', 'underground'], 'true'],
 ];
 
-/** The buildings' vertical scale: flat when they appear, then rising to full height. */
+/**
+ * How much of their height buildings have as they appear. Never flat: every city
+ * opens at a whole-number zoom, so the + button stops exactly where they start.
+ */
+const FIRST_RISE = 0.5;
+
+/** The buildings' vertical scale: half their height when they appear, then rising to all of it. */
 export const BUILDING_RISE: ExpressionSpecification = [
   'interpolate',
   ['linear'],
   ['zoom'],
   BUILDINGS_FROM_ZOOM,
-  0,
+  FIRST_RISE,
   BUILDINGS_FULL_ZOOM,
   1,
 ];
+
+/** A linear `interpolate` between two zooms, for code that needs the value the map is drawing. */
+export function betweenZooms(zoom: number, from: [number, number], to: [number, number]): number {
+  const along = Math.min(1, Math.max(0, (zoom - from[0]) / (to[0] - from[0])));
+  return from[1] + along * (to[1] - from[1]);
+}
+
+/** The value of `BUILDING_RISE` at a zoom. */
+export function buildingRise(zoom: number): number {
+  return betweenZooms(zoom, [BUILDINGS_FROM_ZOOM, FIRST_RISE], [BUILDINGS_FULL_ZOOM, 1]);
+}
 
 interface BuildingsHintInput {
   is3D: boolean;
