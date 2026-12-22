@@ -55,7 +55,7 @@ interface CityHalfProps {
   summary: ReachSummary | undefined;
   needs: readonly NeedId[];
   minutes: ReachMinutes;
-  /** A phone's strip: the name on the left, the figure on the right, and nothing extra. */
+  /** A strip for small screens: the name on the left, the figure on the right, and nothing extra. */
   compact: boolean;
 }
 
@@ -81,7 +81,7 @@ function CityHalf({
       aria-label={city.name}
       sx={{
         display: 'grid',
-        gridTemplateColumns: { xs: 'minmax(0, 1fr) auto', sm: 'auto' },
+        gridTemplateColumns: compact ? 'minmax(0, 1fr) auto' : 'auto',
         columnGap: 1.5,
         justifyItems: 'start',
       }}
@@ -95,7 +95,7 @@ function CityHalf({
           sx={{
             fontFamily: DISPLAY,
             fontWeight: 600,
-            fontSize: { xs: '1.1rem', sm: '1.3rem' },
+            fontSize: compact ? '1.1rem' : '1.3rem',
             '&::before': { borderBottomColor: alpha(ROLE.you, 0.55) },
             '& .MuiSelect-icon': { color: ROLE.you },
           }}
@@ -111,20 +111,20 @@ function CityHalf({
             <MapIcon fontSize="small" />
           </IconButton>
         )}
-        {summary && data && <Typography sx={{ ...NOTE_SX, mt: 0.75 }}>{coverageWords(data.meta)}</Typography>}
+        {summary && data && <Typography sx={{ ...NOTE_SX, mt: 0.75, textWrap: 'balance' }}>{coverageWords(data.meta)}</Typography>}
       </Box>
 
       {/* The answer takes the answer colour, and is announced as it changes. */}
       <Box
         aria-live="polite"
-        sx={{ mt: { xs: 0.25, sm: summary ? 1.5 : 1 }, textAlign: { xs: 'right', sm: 'left' }, maxWidth: { xs: 150, sm: 'none' } }}
+        sx={compact ? { mt: 0.25, maxWidth: 150, textAlign: 'right', textWrap: 'balance' } : { mt: summary ? 1.5 : 1 }}
       >
         {summary && (
           <>
             <Typography
               sx={{
                 fontFamily: MONO,
-                fontSize: { xs: '1.6rem', sm: '2.6rem' },
+                fontSize: compact ? '1.6rem' : '2.6rem',
                 fontWeight: 600,
                 lineHeight: 1,
                 letterSpacing: '-1px',
@@ -133,7 +133,14 @@ function CityHalf({
             >
               {percent(summary.share)}
             </Typography>
-            <Typography sx={{ fontSize: { xs: '0.72rem', sm: '0.85rem' }, lineHeight: 1.35, color: 'rgba(255,255,255,0.9)', mt: { xs: 0.5, sm: 1 } }}>
+            <Typography
+              sx={{
+                fontSize: compact ? '0.72rem' : '0.85rem',
+                lineHeight: 1.35,
+                color: 'rgba(255,255,255,0.9)',
+                mt: compact ? 0.5 : 1,
+              }}
+            >
               {reachSentence(needs, minutes)}
             </Typography>
           </>

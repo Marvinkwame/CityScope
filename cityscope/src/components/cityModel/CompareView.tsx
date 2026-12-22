@@ -78,6 +78,9 @@ function CompareView() {
   const reachA = useCityReach(a);
   const reachB = useCityReach(b);
   const phone = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'));
+  // A phone on its side is wide enough for two halves, but too short for the full words.
+  const short = useMediaQuery('(max-height:500px)');
+  const compact = phone || short;
   const titleId = useId();
 
   const payloadA = reachA.availability === 'ready' ? reachA.data : undefined;
@@ -115,7 +118,7 @@ function CompareView() {
       summary={summary}
       needs={needs}
       minutes={minutes}
-      compact={phone}
+      compact={compact}
     />
   );
 
@@ -133,7 +136,7 @@ function CompareView() {
         component="header"
         sx={{
           flex: 'none',
-          height: 48,
+          height: short ? 40 : 48,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -160,6 +163,7 @@ function CompareView() {
           half(1, { id: b, name: nameB }, a, onMapB, reachB, answerB?.summary),
         ]}
         credits={phone ? null : credits}
+        compact={compact}
       />
 
       <CompareControls

@@ -58,10 +58,12 @@ interface ModelStageProps {
   words: Pair<ReactNode>;
   /** Null where they are shown elsewhere. */
   credits: ReactNode;
+  /** The words lie along the top of each half, rather than in its corner. */
+  compact: boolean;
 }
 
 /** The two models with each city's words over its half, and the scale they share. */
-function ModelStage({ names, payloads, classes, words, credits }: ModelStageProps) {
+function ModelStage({ names, payloads, classes, words, credits, compact }: ModelStageProps) {
   const [can3D] = useState(canShow3D);
   const [scene, setScene] = useState<CityScene | null>(null);
   const [view, setView] = useState<{ metresPerPixel: number; moved: boolean } | null>(null);
@@ -130,10 +132,10 @@ function ModelStage({ names, payloads, classes, words, credits }: ModelStageProp
   const scale = view && scaleBar(view.metresPerPixel);
   const wordsSx = {
     ...OVER_MODEL,
-    justifySelf: { xs: 'stretch', sm: 'start' },
+    justifySelf: compact ? 'stretch' : 'start',
     alignSelf: 'start',
     px: { xs: 2, sm: 2.75 },
-    py: { xs: 1, sm: 2 },
+    py: compact ? 1 : 2,
   } as const;
 
   return (
@@ -186,7 +188,7 @@ function ModelStage({ names, payloads, classes, words, credits }: ModelStageProp
             borderBottom: { xs: '1px solid rgba(255,255,255,0.08)', sm: 'none' },
           }}
         >
-          <Box sx={{ justifySelf: 'start', order: { xs: 1, sm: 0 } }}>
+          <Box sx={{ gridRow: 1, gridColumn: { xs: 3, sm: 1 }, justifySelf: { xs: 'end', sm: 'start' } }}>
             {view?.moved && (
               <Button
                 size="small"
@@ -197,7 +199,7 @@ function ModelStage({ names, payloads, classes, words, credits }: ModelStageProp
               </Button>
             )}
           </Box>
-          <Box sx={{ ...OVER_MODEL, px: 1.25, textAlign: 'center' }}>
+          <Box sx={{ ...OVER_MODEL, gridRow: 1, gridColumn: 2, px: 1.25, textAlign: 'center' }}>
             {!can3D && (
               <Typography sx={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.72)' }}>
                 This browser can&apos;t show the 3D model
@@ -222,7 +224,7 @@ function ModelStage({ names, payloads, classes, words, credits }: ModelStageProp
               </>
             )}
           </Box>
-          <Box sx={{ ...OVER_MODEL, justifySelf: 'end', textAlign: 'right' }}>{credits}</Box>
+          {credits && <Box sx={{ ...OVER_MODEL, gridRow: 1, gridColumn: 3, justifySelf: 'end', textAlign: 'right' }}>{credits}</Box>}
         </Box>
         <Box ref={halfB} sx={{ display: 'grid', borderLeft: { sm: '1px solid rgba(255,255,255,0.08)' } }}>
           <Box ref={wordsB} sx={wordsSx}>
