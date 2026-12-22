@@ -20,9 +20,12 @@ function Notice({ children, onReload }: { children: string; onReload?: () => voi
       open
       fullScreen
       onClose={close}
-      aria-label="Compare two cities"
       slotProps={{
-        paper: { sx: { background: INK, backgroundImage: 'none', alignItems: 'center', justifyContent: 'center', gap: 1.5, p: 3 } },
+        paper: {
+          // Here, because Dialog puts its own aria-label on the wrapper around the dialog.
+          'aria-label': 'Compare two cities',
+          sx: { background: INK, backgroundImage: 'none', alignItems: 'center', justifyContent: 'center', gap: 1.5, p: 3 },
+        },
       }}
     >
       <Typography role="status" sx={{ fontSize: '0.9rem', textAlign: 'center' }}>

@@ -39,6 +39,7 @@ it('says what to do when it cannot be downloaded, and closes', async () => {
   open();
 
   expect(await screen.findByText("The 3D view couldn't load. Reload the page and try again.")).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'Compare two cities' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Close' }));
   expect(useCompareStore.getState().open).toBe(false);
