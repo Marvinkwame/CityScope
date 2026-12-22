@@ -4,7 +4,7 @@ import Typography from '@mui/material/Typography';
 import { RECOLOUR_ON_RELEASE } from '../../lib/reach/config';
 import { isReachMinutes } from '../../lib/reach/model';
 import type { ReachMinutes } from '../../lib/reach/model';
-import { BODY, MONO } from '../../theme';
+import { BODY, MONO, QUIET_TEXT } from '../../theme';
 
 const WORD_SX = { fontFamily: BODY, fontSize: '0.78rem', color: 'rgba(255,255,255,0.72)', whiteSpace: 'nowrap' } as const;
 
@@ -68,7 +68,7 @@ function ReachTimeControl({
         sx={{
           flex: 1,
           mb: 0,
-          '& .MuiSlider-markLabel': { fontFamily: MONO, fontSize: '0.58rem', color: 'rgba(255,255,255,0.40)' },
+          '& .MuiSlider-markLabel': { fontFamily: MONO, fontSize: '0.58rem', color: QUIET_TEXT },
           '& .MuiSlider-markLabelActive': { color: 'rgba(255,255,255,0.85)' },
         }}
       />

@@ -6,7 +6,7 @@ import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
 import CircularProgress from '@mui/material/CircularProgress';
 import CircleIcon from '@mui/icons-material/Circle';
-import { AMBER, MONO } from '../theme';
+import { AMBER, MONO, QUIET_TEXT } from '../theme';
 
 interface LayerSwitchRowProps {
   label: string;
@@ -54,7 +54,7 @@ function LayerSwitchRow({ label, colour, on, onChange, busy = false, disabled = 
               fontFamily: 'inherit',
               fontSize: '0.84rem',
               fontWeight: on ? 500 : 400,
-              color: on ? 'rgba(255,255,255,0.90)' : disabled ? 'rgba(255,255,255,0.32)' : 'rgba(255,255,255,0.50)',
+              color: on ? 'rgba(255,255,255,0.90)' : 'rgba(255,255,255,0.50)',
               transition: 'color 0.15s ease',
             }}
           >
@@ -65,7 +65,7 @@ function LayerSwitchRow({ label, colour, on, onChange, busy = false, disabled = 
           caption ? (
             <Typography
               id={captionId}
-              sx={{ fontFamily: MONO, fontSize: '0.56rem', color: 'rgba(255,255,255,0.40)', mt: 0.25 }}
+              sx={{ fontFamily: MONO, fontSize: '0.56rem', color: QUIET_TEXT, mt: 0.25 }}
             >
               {caption}
             </Typography>

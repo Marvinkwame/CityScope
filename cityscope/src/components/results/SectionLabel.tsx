@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Typography from '@mui/material/Typography';
-import { MONO } from '../../theme';
+import { MONO, QUIET_TEXT } from '../../theme';
 
 /** The small uppercase heading above each part of a result panel. */
 function SectionLabel({ children }: { children: ReactNode }) {
@@ -11,7 +11,7 @@ function SectionLabel({ children }: { children: ReactNode }) {
         fontSize: '0.55rem',
         letterSpacing: '1.5px',
         textTransform: 'uppercase',
-        color: 'rgba(255,255,255,0.4)',
+        color: QUIET_TEXT,
         mb: 1,
       }}
     >

@@ -14,7 +14,7 @@ import { useReachStore } from '../../store/reachStore';
 import { coverageLine, headlineSentence, needBarRows, percent, rangeExplanation, rangeLine } from '../../lib/reach/copy';
 import { REACH_NEEDS, pickStop } from '../../lib/reach/model';
 import type { NeedId, ReachMinutes } from '../../lib/reach/model';
-import { BODY, MONO, ROLE } from '../../theme';
+import { BODY, MONO, QUIET_TEXT, ROLE } from '../../theme';
 import BarRows from '../results/BarRows';
 import CategoryIcon from '../results/CategoryIcon';
 import ReachLegend from './ReachLegend';
@@ -76,7 +76,7 @@ function NeedToggles({ needs, onToggle }: { needs: readonly NeedId[]; onToggle: 
         })}
       </Box>
       {needs.length === 1 && (
-        <Typography sx={{ fontFamily: MONO, fontSize: '0.56rem', color: 'rgba(255,255,255,0.40)', mt: 0.75 }}>
+        <Typography sx={{ fontFamily: MONO, fontSize: '0.56rem', color: QUIET_TEXT, mt: 0.75 }}>
           At least one need stays chosen
         </Typography>
       )}
@@ -152,7 +152,7 @@ function ReachPanel() {
         <Typography sx={{ fontFamily: MONO, fontSize: '0.64rem', color: 'rgba(255,255,255,0.66)', mt: 0.75 }}>
           {rangeLine(summary.low, summary.high)}
         </Typography>
-        <Typography sx={{ fontSize: '0.66rem', lineHeight: 1.45, color: 'rgba(255,255,255,0.45)', mt: 0.25 }}>
+        <Typography sx={{ fontSize: '0.66rem', lineHeight: 1.45, color: QUIET_TEXT, mt: 0.25 }}>
           {rangeExplanation(m.kLow, m.kHigh, m.method)}
         </Typography>
       </Box>
