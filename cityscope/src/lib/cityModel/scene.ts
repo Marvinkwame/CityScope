@@ -122,7 +122,6 @@ export function createCityScene(host: HTMLElement, { still, onView }: SceneOptio
 
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
-  renderer.setClearColor(INK);
 
   const camera = new PerspectiveCamera(LENS_DEGREES);
   const controls = new OrbitControls(camera, canvas);
@@ -160,6 +159,8 @@ export function createCityScene(host: HTMLElement, { still, onView }: SceneOptio
     camera.updateProjectionMatrix();
 
     renderer.setScissorTest(false);
+    // Each time, because a restored context goes back to black.
+    renderer.setClearColor(INK);
     renderer.clear();
     renderer.setScissorTest(true);
     let viewportHeight = height;
