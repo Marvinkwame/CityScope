@@ -17,7 +17,7 @@ import PulseDot from './PulseDot';
 const TITLE_ID = 'welcome-title';
 
 /**
- * The first-visit card: what CityScope is, three one-click examples, and the
+ * The first-visit card: what CityScope is, the one-click examples, and the
  * cold-start status. It needs no server, so it appears before the API answers
  * and turns the free-tier wake-up into reading time.
  */
