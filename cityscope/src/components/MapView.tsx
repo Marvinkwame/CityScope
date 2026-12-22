@@ -130,6 +130,7 @@ function reachHidesBuildings(): boolean {
     enabled: useReachStore.getState().enabled,
     ready: false,
     is3D: useMapStore.getState().is3D,
+    buildingsOn: useLayerStore.getState().layers.buildings,
   }).hideBuildingExtrusion;
 }
 
@@ -423,6 +424,7 @@ function MapView() {
   const [mapReady, setMapReady] = useState(false);
 
   const layers = useLayerStore((state) => state.layers);
+  const buildingsOn = layers.buildings;
   const is3D = useMapStore((state) => state.is3D);
   const selectedCity = useCityStore((state) => state.selectedCity);
   const isochroneEnabled = useIsochroneStore((state) => state.enabled);
@@ -929,7 +931,7 @@ function MapView() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
-    const visible = reachLayerVisibility({ enabled: reachEnabled, ready: reachReady, is3D });
+    const visible = reachLayerVisibility({ enabled: reachEnabled, ready: reachReady, is3D, buildingsOn });
     setLayerVisibility(map, [REACH_FILL_LAYER_ID], visible.fill);
     setLayerVisibility(map, [REACH_EXTRUSION_LAYER_ID], visible.extrusion);
     setLayerVisibility(
@@ -937,7 +939,7 @@ function MapView() {
       [REACH_SELECTED_CASING_LAYER_ID, REACH_SELECTED_LAYER_ID],
       visible.selection,
     );
-  }, [reachEnabled, reachReady, is3D, mapReady]);
+  }, [reachEnabled, reachReady, is3D, buildingsOn, mapReady]);
 
   // Lines from the selected block's centre to its nearest chosen places within
   // the limit. None while the card is loading or stale, or without a selection
@@ -949,7 +951,7 @@ function MapView() {
     const centre = cellCentre(feature.geometry.coordinates[0]);
     return linkLines(reachCard, feature.properties, reachK, reachMinutes, reachNeeds, centre);
   }, [reachEnabled, reachCard, reachPayload, reachK, reachSelectedCell, reachMinutes, reachNeeds]);
-  const linksVisible = reachLayerVisibility({ enabled: reachEnabled, ready: reachReady, is3D }).selection;
+  const linksVisible = reachLayerVisibility({ enabled: reachEnabled, ready: reachReady, is3D, buildingsOn }).selection;
 
   // The walks: dashed answer-colour lines above the context layers, each over a
   // dark casing so it reads on every block class. Both go just under the first
