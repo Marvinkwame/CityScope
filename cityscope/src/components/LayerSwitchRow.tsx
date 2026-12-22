@@ -79,7 +79,10 @@ function LayerSwitchRow({ label, colour, on, onChange, busy = false, disabled = 
         checked={on}
         disabled={disabled}
         onChange={(_event, checked) => onChange(checked)}
-        slotProps={{ input: { 'aria-label': label, 'aria-describedby': caption ? captionId : undefined } }}
+        // MUI's own `role: 'switch'` is lost when input props are passed, so it is given again here.
+        slotProps={{
+          input: { role: 'switch', 'aria-label': label, 'aria-describedby': caption ? captionId : undefined },
+        }}
       />
     </ListItem>
   );
