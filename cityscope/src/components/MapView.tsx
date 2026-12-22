@@ -23,6 +23,7 @@ import { workAsTilesArrive } from '../lib/tileWork';
 import { createBuildingBlocks } from '../lib/reach/buildings';
 import type { BuildingBlocks } from '../lib/reach/buildings';
 import { REACH_RECOLOUR } from '../lib/reach/config';
+import { POPULATION_CREDIT } from '../lib/reach/copy';
 import {
   MISSING_FROM_STATE,
   columnHeight,
@@ -274,8 +275,6 @@ function addDistrictLayers(map: mapboxgl.Map, data: GeoJSON.FeatureCollection) {
   });
 }
 
-const REACH_ATTRIBUTION = 'Population: GHSL, European Commission JRC (CC BY 4.0)';
-
 const EMPTY_COLLECTION: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
 /**
@@ -380,7 +379,7 @@ function addReachLayers(map: mapboxgl.Map, data: GeoJSON.FeatureCollection, k: n
   map.addSource(REACH_SOURCE_ID, {
     type: 'geojson',
     data,
-    attribution: REACH_ATTRIBUTION,
+    attribution: POPULATION_CREDIT,
   });
 
   // Beneath the district outlines and any analysis result (see lib/layerOrder.ts).

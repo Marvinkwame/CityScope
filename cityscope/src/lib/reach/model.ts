@@ -41,6 +41,13 @@ export function canonicalNeeds(ids: readonly NeedId[]): NeedId[] {
   return NEED_IDS.filter((id) => wanted.has(id));
 }
 
+/** Turns one need on or off, in display order. The last one stays on: with none, there is nothing to ask. */
+export function withNeedToggled(needs: NeedId[], id: NeedId): NeedId[] {
+  if (!needs.includes(id)) return canonicalNeeds([...needs, id]);
+  const left = needs.filter((n) => n !== id);
+  return left.length === 0 ? needs : left;
+}
+
 /** Keeps a stop the city offers, else falls back to 15, else to the last stop. */
 export function pickStop(stops: readonly ReachMinutes[], wanted: ReachMinutes): ReachMinutes | null {
   if (stops.includes(wanted)) return wanted;

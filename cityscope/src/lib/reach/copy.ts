@@ -84,6 +84,9 @@ export function agreementLine(agreement: number, alwaysWithin: number | undefine
   return alwaysWithin === undefined ? figure : `${figure} (always answering 'within' scores ${percent(alwaysWithin)})`;
 }
 
+/** The licence asks for this wherever the residents are shown. */
+export const POPULATION_CREDIT = 'Population: GHSL, European Commission JRC (CC BY 4.0)';
+
 /** Why the switch is disabled, or null when it isn't. */
 export function switchCaption(a: ReachAvailability): string | null {
   if (a === 'not-built') return 'Not built for this city yet';

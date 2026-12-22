@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { NEED_IDS, canonicalNeeds } from '../lib/reach/model';
+import { NEED_IDS, canonicalNeeds, withNeedToggled } from '../lib/reach/model';
 import type { NeedId, ReachMinutes } from '../lib/reach/model';
 
 interface ReachState {
@@ -26,13 +26,7 @@ export const useReachStore = create<ReachState>((set) => ({
 
   setMinutes: (minutes) => set({ minutes }),
 
-  toggleNeed: (id) =>
-    set((state) => {
-      const next = state.needs.includes(id)
-        ? state.needs.filter((n) => n !== id)
-        : canonicalNeeds([...state.needs, id]);
-      return next.length === 0 ? state : { needs: next };
-    }),
+  toggleNeed: (id) => set((state) => ({ needs: withNeedToggled(state.needs, id) })),
 
   setNeeds: (ids) =>
     set((state) => {
