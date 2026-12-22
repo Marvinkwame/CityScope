@@ -11,6 +11,7 @@ import { useMapStore } from '../store/mapStore';
 import { useCityStore } from '../store/cityStore';
 import type { City } from '../store/cityStore';
 import { useCities } from '../hooks/useCities';
+import { formatLat, formatLng } from '../lib/coordinates';
 import ShareButton from './ShareButton';
 import ExamplesButton from './ExamplesButton';
 import { alpha } from '@mui/material/styles';
@@ -89,9 +90,6 @@ function LiveReadout() {
     };
   }, [map]);
 
-  const fmt = (n: number, dir: [string, string]) =>
-    `${Math.abs(n).toFixed(4)}°${n >= 0 ? dir[0] : dir[1]}`;
-
   return (
     <Box
       sx={{
@@ -109,11 +107,11 @@ function LiveReadout() {
     >
       <Box sx={{ display: 'flex', gap: 0.75, color: 'rgba(255,255,255,0.55)' }}>
         <Box component="span" sx={{ color: QUIET_TEXT }}>LAT</Box>
-        <Box component="span" sx={{ color: CYAN }}>{fmt(view.lat, ['N', 'S'])}</Box>
+        <Box component="span" sx={{ color: CYAN }}>{formatLat(view.lat)}</Box>
       </Box>
       <Box sx={{ display: 'flex', gap: 0.75, color: 'rgba(255,255,255,0.55)' }}>
         <Box component="span" sx={{ color: QUIET_TEXT }}>LON</Box>
-        <Box component="span" sx={{ color: CYAN }}>{fmt(view.lng, ['E', 'W'])}</Box>
+        <Box component="span" sx={{ color: CYAN }}>{formatLng(view.lng)}</Box>
       </Box>
       <Box sx={{ width: '1px', height: 12, background: 'rgba(255,255,255,0.1)' }} />
       <Box sx={{ display: 'flex', gap: 0.75, color: 'rgba(255,255,255,0.55)' }}>
