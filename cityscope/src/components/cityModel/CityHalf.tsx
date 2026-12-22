@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import Typography from '@mui/material/Typography';
+import MapIcon from '@mui/icons-material/Map';
 import { alpha } from '@mui/material/styles';
 import type { useCityReach } from '../../hooks/useCityReach';
 import { coverageWords, hardestLine, reachSentence } from '../../lib/cityModel/words';
@@ -15,6 +17,15 @@ import { DISPLAY, MONO, ROLE } from '../../theme';
 
 /** Longer than a city takes to arrive from a server that is awake. */
 const ASLEEP_AFTER_MS = 4000;
+
+const ACTION_SX = {
+  color: ROLE.you,
+  textTransform: 'none',
+  fontSize: '0.75rem',
+  px: 0.75,
+  minWidth: 0,
+  '&:hover': { background: alpha(ROLE.you, 0.08) },
+} as const;
 
 const NOTE_SX = { fontSize: '0.78rem', lineHeight: 1.45, color: 'rgba(255,255,255,0.62)' } as const;
 
@@ -37,18 +48,32 @@ interface CityHalfProps {
   city: { id: string; name: string };
   choices: ReadonlyArray<{ id: string; name: string }>;
   onChoose: (id: string) => void;
+  /** Missing while the map doesn't know the city. */
+  onShowOnMap: (() => void) | undefined;
   reach: ReturnType<typeof useCityReach>;
   /** Present once the city can be shown. */
   summary: ReachSummary | undefined;
   needs: readonly NeedId[];
   minutes: ReachMinutes;
-  showHardest: boolean;
+  /** A phone's strip: the name on the left, the figure on the right, and nothing extra. */
+  compact: boolean;
 }
 
 /** One city's words: which city, how much of it is covered, and the answer. */
-function CityHalf({ pickerLabel, city, choices, onChoose, reach, summary, needs, minutes, showHardest }: CityHalfProps) {
+function CityHalf({
+  pickerLabel,
+  city,
+  choices,
+  onChoose,
+  onShowOnMap,
+  reach,
+  summary,
+  needs,
+  minutes,
+  compact,
+}: CityHalfProps) {
   const { availability, data, refetch, isFetching } = reach;
-  const hardest = summary && showHardest ? hardestLine(summary.perNeed, needs) : null;
+  const mapLabel = `Show on the map: ${city.name}`;
 
   return (
     <Box
@@ -81,6 +106,11 @@ function CityHalf({ pickerLabel, city, choices, onChoose, reach, summary, needs,
             </MenuItem>
           ))}
         </Select>
+        {summary && onShowOnMap && compact && (
+          <IconButton size="small" onClick={onShowOnMap} aria-label={mapLabel} sx={{ color: ROLE.you, ml: 0.75 }}>
+            <MapIcon fontSize="small" />
+          </IconButton>
+        )}
         {summary && data && <Typography sx={{ ...NOTE_SX, mt: 0.75 }}>{coverageWords(data.meta)}</Typography>}
       </Box>
 
@@ -116,7 +146,7 @@ function CityHalf({ pickerLabel, city, choices, onChoose, reach, summary, needs,
               size="small"
               onClick={() => void refetch()}
               disabled={isFetching}
-              sx={{ color: ROLE.you, textTransform: 'none', minWidth: 0, '&:hover': { background: alpha(ROLE.you, 0.08) } }}
+              sx={ACTION_SX}
             >
               Retry
             </Button>
@@ -125,8 +155,17 @@ function CityHalf({ pickerLabel, city, choices, onChoose, reach, summary, needs,
         {switchCaption(availability) && <Typography sx={NOTE_SX}>{switchCaption(availability)}</Typography>}
       </Box>
 
-      {/* Its line stays when it has nothing to say, so the model doesn't jump. */}
-      {summary && showHardest && <Typography sx={{ ...NOTE_SX, minHeight: '1.45em', mt: 0.25 }}>{hardest}</Typography>}
+      {summary && !compact && (
+        <>
+          {/* The line stays when it has nothing to say, so the model doesn't jump. */}
+          <Typography sx={{ ...NOTE_SX, minHeight: '1.45em', mt: 0.25 }}>{hardestLine(summary.perNeed, needs)}</Typography>
+          {onShowOnMap && (
+            <Button size="small" onClick={onShowOnMap} aria-label={mapLabel} sx={{ ...ACTION_SX, ml: -0.75, mt: 0.5 }}>
+              Show on the map
+            </Button>
+          )}
+        </>
+      )}
     </Box>
   );
 }

@@ -2,6 +2,7 @@ import CssBaseline from '@mui/material/CssBaseline';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { NEED_IDS } from '../../lib/reach/model';
+import { useCityStore } from '../../store/cityStore';
 import type { City } from '../../store/cityStore';
 import { useCompareStore } from '../../store/compareStore';
 import type { Comparison } from '../../store/compareStore';
@@ -237,6 +238,21 @@ it.each([
   expect(key.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['All met', 'One missing', 'Two or more missing']);
   expect(screen.getByText('Height shows residents')).toBeInTheDocument();
   expect(screen.queryAllByText(/^Hardest to reach/)).toHaveLength(phone ? 0 : 2);
+});
+
+it.each([
+  ['a desktop', false],
+  ['a phone', true],
+])('shows either city on the map with the same time and needs, on %s', async (_where, phone) => {
+  if (phone) setMediaMatcher(PHONE);
+  stubCities();
+  const { user } = await openAndWait({ minutes: 10, needs: ['sm', 'pk'] });
+
+  await user.click(half('London').getByRole('button', { name: 'Show on the map: London' }));
+
+  expect(useCityStore.getState().selectedCity.id).toBe('london');
+  expect(useReachStore.getState()).toMatchObject({ enabled: true, minutes: 10, needs: ['sm', 'pk'] });
+  expect(useCompareStore.getState().open).toBe(false);
 });
 
 it('closes with Escape and with the close button', async () => {

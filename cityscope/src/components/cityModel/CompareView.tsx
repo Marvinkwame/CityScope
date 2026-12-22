@@ -17,6 +17,8 @@ import { pickStop } from '../../lib/reach/model';
 import type { NeedId, ReachMinutes, ReachPayload } from '../../lib/reach/model';
 import { columnsFor, missingClasses, summarise } from '../../lib/reach/summary';
 import type { ReachSummary } from '../../lib/reach/summary';
+import { showOnMap } from '../../lib/showOnMap';
+import type { City } from '../../store/cityStore';
 import { useCompareStore } from '../../store/compareStore';
 import { INK, INK_1, QUIET_TEXT } from '../../theme';
 import CityHalf from './CityHalf';
@@ -87,10 +89,10 @@ function CompareView() {
   const answerB = useAnswer(payloadB, needs, minutes);
   const { playing, toggle, stop } = usePlay(stops, setMinutes);
 
-  const nameOf = (id: string, payload: ReachPayload | undefined) =>
-    cities?.find((city) => city.id === id)?.name ?? payload?.meta.cityName ?? id;
-  const nameA = nameOf(a, payloadA);
-  const nameB = nameOf(b, payloadB);
+  const onMapA = cities?.find((city) => city.id === a);
+  const onMapB = cities?.find((city) => city.id === b);
+  const nameA = onMapA?.name ?? payloadA?.meta.cityName ?? a;
+  const nameB = onMapB?.name ?? payloadB?.meta.cityName ?? b;
   const choicesBeside = (other: string, shown: { id: string; name: string }) =>
     cities?.filter((city) => city.id !== other) ?? [shown];
 
@@ -98,6 +100,7 @@ function CompareView() {
     which: 0 | 1,
     city: { id: string; name: string },
     other: string,
+    onMap: City | undefined,
     reach: typeof reachA,
     summary: ReachSummary | undefined,
   ): ReactNode => (
@@ -107,11 +110,12 @@ function CompareView() {
       city={city}
       choices={choicesBeside(other, city)}
       onChoose={(id) => setCity(which, id)}
+      onShowOnMap={onMap && (() => showOnMap(onMap, { minutes, needs }))}
       reach={reach}
       summary={summary}
       needs={needs}
       minutes={minutes}
-      showHardest={!phone}
+      compact={phone}
     />
   );
 
@@ -152,8 +156,8 @@ function CompareView() {
         payloads={[payloadA, payloadB]}
         classes={[answerA?.classes, answerB?.classes]}
         words={[
-          half(0, { id: a, name: nameA }, b, reachA, answerA?.summary),
-          half(1, { id: b, name: nameB }, a, reachB, answerB?.summary),
+          half(0, { id: a, name: nameA }, b, onMapA, reachA, answerA?.summary),
+          half(1, { id: b, name: nameB }, a, onMapB, reachB, answerB?.summary),
         ]}
         credits={phone ? null : credits}
       />

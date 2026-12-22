@@ -9,6 +9,9 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { alpha } from '@mui/material/styles';
 import { useReachPayload } from '../../hooks/useReachPayload';
 import { useReachSummary } from '../../hooks/useReachSummary';
+import { partnerFor } from '../../lib/cityModel/words';
+import { useCityStore } from '../../store/cityStore';
+import { useCompareStore } from '../../store/compareStore';
 import { useLayerStore } from '../../store/layerStore';
 import { useMapStore } from '../../store/mapStore';
 import { useReachStore } from '../../store/reachStore';
@@ -52,6 +55,8 @@ function ReachPanel() {
   const setEnabled = useReachStore((s) => s.setEnabled);
   const setMinutes = useReachStore((s) => s.setMinutes);
   const toggleNeed = useReachStore((s) => s.toggleNeed);
+  const cityId = useCityStore((s) => s.selectedCity.id);
+  const compareWith = useCompareStore((s) => s.openWith);
   const is3D = useMapStore((s) => s.is3D);
   const buildingsOn = useLayerStore((s) => s.layers.buildings);
 
@@ -127,6 +132,13 @@ function ReachPanel() {
           }}
         />
         <NeedToggles needs={needs} onToggle={toggleNeed} layout="grid" />
+        <Button
+          size="small"
+          onClick={() => compareWith({ a: cityId, b: partnerFor(cityId), minutes, needs })}
+          sx={{ ...ACTION_SX, ml: -0.75, mt: 1 }}
+        >
+          Compare with another city
+        </Button>
       </Box>
 
       <Box>
