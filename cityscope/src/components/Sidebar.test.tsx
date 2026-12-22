@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import type { Map as MapboxMap } from 'mapbox-gl';
 import { beforeEach, expect, it } from 'vitest';
+import { useCityStore } from '../store/cityStore';
 import { useLayerStore } from '../store/layerStore';
 import { useMapStore } from '../store/mapStore';
 import { stubApi } from '../test/fetchStub';
@@ -91,4 +92,13 @@ it('tells you to zoom in for 3D buildings, until you have', () => {
   act(() => map.zoomTo(15.2));
 
   expect(switchFor('Buildings')).not.toHaveAccessibleDescription();
+});
+
+it.each([
+  { id: 'new-york', name: 'New York', centerLat: 40.7128, centerLng: -74.006, shown: '40.7128°N 74.0060°W' },
+  { id: 'sydney', name: 'Sydney', centerLat: -33.8688, centerLng: 151.2093, shown: '33.8688°S 151.2093°E' },
+])('gives $name its own hemispheres in the footer', ({ shown, ...city }) => {
+  useCityStore.setState({ selectedCity: { ...useCityStore.getState().selectedCity, ...city } });
+  renderWithProviders(<Sidebar />);
+  expect(screen.getByText(shown)).toBeInTheDocument();
 });

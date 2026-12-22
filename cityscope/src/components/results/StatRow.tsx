@@ -8,14 +8,17 @@ export interface StatItem {
   unit?: string;
 }
 
-/** Two or three headline numbers for a result, each with an optional unit and a label. */
+/**
+ * Two or three headline numbers for a result, each with an optional unit and a label.
+ * Numbers too long to sit side by side move to a second line, whole.
+ */
 function StatRow({ stats }: { stats: ReadonlyArray<StatItem> }) {
   return (
-    <Box sx={{ display: 'flex', gap: 3, mb: 1.5 }}>
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 3, rowGap: 1, mb: 1.5 }}>
       {stats.map((s) => (
         <Box key={s.label}>
           <Typography
-            sx={{ fontFamily: MONO, fontSize: '1.3rem', fontWeight: 600, color: 'rgba(255,255,255,0.92)', lineHeight: 1.1 }}
+            sx={{ fontFamily: MONO, fontSize: '1.3rem', fontWeight: 600, color: 'rgba(255,255,255,0.92)', lineHeight: 1.1, whiteSpace: 'nowrap' }}
           >
             {s.value}
             {s.unit ? (

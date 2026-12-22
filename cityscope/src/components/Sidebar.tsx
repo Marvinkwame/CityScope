@@ -26,6 +26,7 @@ import { useReachPayload } from '../hooks/useReachPayload';
 import { useZoomedIn } from '../hooks/useZoomedIn';
 import { useMapStore } from '../store/mapStore';
 import { BUILDINGS_FROM_ZOOM, buildingsHint } from '../lib/buildings3d';
+import { formatLat, formatLng } from '../lib/coordinates';
 import { switchCaption } from '../lib/reach/copy';
 import { NAV_HEIGHT } from './Navbar';
 import { clearForReach, clearReach } from '../lib/viewExclusivity';
@@ -287,7 +288,7 @@ function Sidebar() {
             }}
             noWrap
           >
-            {selectedCity.centerLat.toFixed(4)}°N {selectedCity.centerLng.toFixed(4)}°E
+            {formatLat(selectedCity.centerLat)} {formatLng(selectedCity.centerLng)}
           </Typography>
         </Box>
         <Typography

@@ -11,6 +11,7 @@ import { useMapStore } from '../store/mapStore';
 import { useCityStore } from '../store/cityStore';
 import type { City } from '../store/cityStore';
 import { useCities } from '../hooks/useCities';
+import { formatLat, formatLng } from '../lib/coordinates';
 import ShareButton from './ShareButton';
 import ExamplesButton from './ExamplesButton';
 import { alpha } from '@mui/material/styles';
@@ -89,9 +90,6 @@ function LiveReadout() {
     };
   }, [map]);
 
-  const fmt = (n: number, dir: [string, string]) =>
-    `${Math.abs(n).toFixed(4)}°${n >= 0 ? dir[0] : dir[1]}`;
-
   return (
     <Box
       sx={{
@@ -109,11 +107,11 @@ function LiveReadout() {
     >
       <Box sx={{ display: 'flex', gap: 0.75, color: 'rgba(255,255,255,0.55)' }}>
         <Box component="span" sx={{ color: QUIET_TEXT }}>LAT</Box>
-        <Box component="span" sx={{ color: CYAN }}>{fmt(view.lat, ['N', 'S'])}</Box>
+        <Box component="span" sx={{ color: CYAN }}>{formatLat(view.lat)}</Box>
       </Box>
       <Box sx={{ display: 'flex', gap: 0.75, color: 'rgba(255,255,255,0.55)' }}>
         <Box component="span" sx={{ color: QUIET_TEXT }}>LON</Box>
-        <Box component="span" sx={{ color: CYAN }}>{fmt(view.lng, ['E', 'W'])}</Box>
+        <Box component="span" sx={{ color: CYAN }}>{formatLng(view.lng)}</Box>
       </Box>
       <Box sx={{ width: '1px', height: 12, background: 'rgba(255,255,255,0.1)' }} />
       <Box sx={{ display: 'flex', gap: 0.75, color: 'rgba(255,255,255,0.55)' }}>
@@ -146,18 +144,19 @@ function Navbar() {
     >
       <Toolbar
         variant="dense"
-        sx={{ minHeight: NAV_HEIGHT, height: NAV_HEIGHT, gap: { xs: 1, sm: 1.5 }, px: { xs: 1.5, sm: 2 } }}
+        sx={{ minHeight: NAV_HEIGHT, height: NAV_HEIGHT, gap: { xs: 0.5, sm: 1.5 }, px: { xs: 1, sm: 2 } }}
       >
-        {/* Logo + wordmark + build tag — owns the corner */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexShrink: 0, pl: 0.5 }}>
+        {/* Logo + wordmark, which gives way to the city's name on a phone */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexShrink: 0, pl: { xs: 0, sm: 0.5 }, pr: { xs: 0.5, sm: 0 } }}>
           <ReticleLogo />
           <Typography
             noWrap
             sx={{
+              display: { xs: 'none', sm: 'block' },
               fontFamily: DISPLAY,
               fontWeight: 700,
-              fontSize: { xs: '0.9rem', sm: '1.05rem' },
-              letterSpacing: { xs: '2px', sm: '4px' },
+              fontSize: '1.05rem',
+              letterSpacing: '4px',
               textTransform: 'uppercase',
               color: 'rgba(255,255,255,0.94)',
             }}
@@ -184,8 +183,7 @@ function Navbar() {
           )}
           isOptionEqualToValue={(option, value) => option.id === value.id}
           sx={{
-            width: { xs: 'auto', sm: 230 },
-            flex: { xs: 1, sm: 'none' },
+            flex: '0 1 230px',
             minWidth: 0,
             mr: 'auto',
             '& .MuiOutlinedInput-root': {
@@ -196,11 +194,13 @@ function Navbar() {
               '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.18)' },
               '&.Mui-focused fieldset': { borderColor: alpha(AMBER, 0.5) },
             },
+            // On the narrowest phones the longest name, Amsterdam, needs these few pixels.
+            '&& .MuiOutlinedInput-root': { pl: { xs: '2px', sm: '6px' } },
             '& .MuiSvgIcon-root': { color: 'rgba(255,255,255,0.4)' },
             '& .MuiInputBase-input': {
               fontFamily: MONO,
               fontSize: '0.78rem',
-              letterSpacing: '0.5px',
+              letterSpacing: { xs: 0, sm: '0.5px' },
             },
           }}
           renderInput={(params) => (
@@ -211,7 +211,7 @@ function Navbar() {
                 input: {
                   ...params.InputProps,
                   startAdornment: (
-                    <InputAdornment position="start">
+                    <InputAdornment position="start" sx={{ display: { xs: 'none', sm: 'flex' } }}>
                       <PublicIcon sx={{ color: 'rgba(255,255,255,0.35)', fontSize: 16 }} />
                     </InputAdornment>
                   ),
@@ -255,7 +255,7 @@ function Navbar() {
                 sx={{
                   cursor: 'pointer',
                   border: 'none',
-                  px: 1.5,
+                  px: { xs: 1, sm: 1.5 },
                   py: '5px',
                   fontFamily: DISPLAY,
                   fontWeight: 700,

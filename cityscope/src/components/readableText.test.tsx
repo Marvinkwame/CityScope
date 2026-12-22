@@ -61,7 +61,7 @@ it("all the text in the sidebar is readable, with the heatmap's key open", () =>
   stubApi({ '/api/cities/berlin/pois': () => ({ status: 200, body: [] }) });
   useLayerStore.setState((s) => ({ layers: { ...s.layers, heatmap: true } }));
 
-  expectReadable(renderPage(<Sidebar />), SIDEBAR, ['POI Density', 'Medium', '52.5200', 'OSM · MAPBOX']);
+  expectReadable(renderPage(<Sidebar />), SIDEBAR, ['POI Density', 'Medium', '52.5200°N', 'OSM · MAPBOX']);
 });
 
 it('all the text for an isochrone and its places is readable', async () => {
