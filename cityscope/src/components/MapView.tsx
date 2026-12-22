@@ -18,15 +18,20 @@ import { BUILDINGS_FROM_ZOOM, BUILDING_RISE, STANDING_BUILDINGS } from '../lib/b
 import { showsPolygon } from '../lib/drawFeatures';
 import { heatmapPoints, heatmapWeight } from '../lib/heatmapExposure';
 import { answerBeforeId, contextBeforeId, reachBeforeId } from '../lib/layerOrder';
+import { workAsTilesArrive } from '../lib/tileWork';
+import { createBuildingBlocks } from '../lib/reach/buildings';
+import type { BuildingBlocks } from '../lib/reach/buildings';
 import { REACH_RECOLOUR } from '../lib/reach/config';
 import {
   MISSING_FROM_STATE,
   missingCountExpression,
+  paintedBuildingColourExpression,
   reachColourExpression,
   reachExtrusionColourExpression,
   reachHeightExpression,
+  reachPaint,
 } from '../lib/reach/expressions';
-import { reachLayerVisibility } from '../lib/reach/layerVisibility';
+import { reachLayerVisibility, reachPickLayers } from '../lib/reach/layerVisibility';
 import { cellCentre, linkLines, pinPositions } from '../lib/reach/card';
 import { changedBlocks, columnsFor, missingClasses } from '../lib/reach/summary';
 import type { NeedId, ReachPayload } from '../lib/reach/model';
@@ -59,6 +64,7 @@ import {
   REACH_SOURCE_ID,
   REACH_FILL_LAYER_ID,
   REACH_EXTRUSION_LAYER_ID,
+  REACH_BUILDINGS_LAYER_ID,
   REACH_SELECTED_SOURCE_ID,
   REACH_SELECTED_CASING_LAYER_ID,
   REACH_SELECTED_LAYER_ID,
@@ -71,7 +77,6 @@ import {
 import type { LayerId } from '../constants/layerConfig';
 import {
   INK,
-  REACH_FILL_OPACITY,
   REACH_SELECTION,
   REACH_WALK,
   ROLE,
@@ -121,8 +126,9 @@ function setLayerVisibility(
 }
 
 /**
- * The 3D buildings hide while everyday reach is on, so its columns stand alone.
- * That follows the switch alone, so the payload's readiness, which a store read
+ * The plain 3D buildings hide while everyday reach is on: its columns stand
+ * alone, then give way to the same buildings in the reach colours. That follows
+ * the switch alone, so the payload's readiness, which a store read
  * cannot see, doesn't matter here.
  */
 function reachHidesBuildings(): boolean {
@@ -281,11 +287,40 @@ function reachMissing(needs: readonly NeedId[], minutes: number, k: number): Exp
     : missingCountExpression(needs, minutes, k);
 }
 
-/** The reach block layers a click or hover can hit: those on the map and showing. */
-function visibleReachLayers(map: mapboxgl.Map): string[] {
-  return [REACH_FILL_LAYER_ID, REACH_EXTRUSION_LAYER_ID].filter(
-    (id) => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none',
-  );
+/** Mapbox's own buildings, whose feature state carries the reach colours. */
+const BUILDINGS = { source: 'composite', sourceLayer: 'building' } as const;
+
+/**
+ * How many buildings are coloured in one go. Colouring them all at once can hold
+ * the map up for most of a second in a dense view.
+ */
+const BUILDINGS_PER_BATCH = 1500;
+
+/** The H3 id of the reach block under a point, or null when there is none. */
+function reachCellAt(
+  map: mapboxgl.Map,
+  point: mapboxgl.Point,
+  buildings: BuildingBlocks | null,
+  payload: ReachPayload | null,
+): string | null {
+  const layers = reachPickLayers({
+    is3D: useMapStore.getState().is3D,
+    buildingsOn: useLayerStore.getState().layers.buildings,
+    zoom: map.getZoom(),
+  });
+  for (const id of layers) {
+    if (!map.getLayer(id) || map.getLayoutProperty(id, 'visibility') === 'none') continue;
+    const hit = map.queryRenderedFeatures(point, { layers: [id] })[0];
+    if (!hit) continue;
+    if (id === REACH_BUILDINGS_LAYER_ID) {
+      // A building in no block is an answer too: nothing is behind it to select.
+      const block = buildings?.blockOf(hit) ?? null;
+      return block === null ? null : (payload?.features[block].properties.h ?? null);
+    }
+    const cell: unknown = hit.properties?.h;
+    return typeof cell === 'string' ? cell : null;
+  }
+  return null;
 }
 
 /** What the reach blocks' colours were last worked out for. */
@@ -294,8 +329,8 @@ interface ReachColouredFor {
   needs: readonly NeedId[];
   minutes: number;
   k: number;
-  /** Each block's class as written to feature state; null on the expression path. */
-  classes: Uint8Array | null;
+  /** Each block's class, which its buildings carry too. */
+  classes: Uint8Array;
 }
 
 /**
@@ -331,6 +366,10 @@ function addReachLayers(map: mapboxgl.Map, data: GeoJSON.FeatureCollection, k: n
   const beforeId = reachBeforeId(map.getStyle().layers);
   const { needs, minutes } = useReachStore.getState();
   const missing = reachMissing(needs, minutes, k);
+  const paint = reachPaint({
+    is3D: useMapStore.getState().is3D,
+    buildingsOn: useLayerStore.getState().layers.buildings,
+  });
 
   map.addLayer(
     {
@@ -339,7 +378,7 @@ function addReachLayers(map: mapboxgl.Map, data: GeoJSON.FeatureCollection, k: n
       source: REACH_SOURCE_ID,
       paint: {
         'fill-color': reachColourExpression(missing),
-        'fill-opacity': REACH_FILL_OPACITY,
+        'fill-opacity': paint.fillOpacity,
         // Antialiased edges show as hairline seams between neighbouring hexagons.
         'fill-antialias': false,
       },
@@ -355,12 +394,39 @@ function addReachLayers(map: mapboxgl.Map, data: GeoJSON.FeatureCollection, k: n
       id: REACH_EXTRUSION_LAYER_ID,
       type: 'fill-extrusion',
       source: REACH_SOURCE_ID,
+      minzoom: 0,
+      maxzoom: paint.columnMaxZoom,
       paint: {
         // Gold while selected, read from feature state, so a selection never
         // touches the paint.
         'fill-extrusion-color': reachExtrusionColourExpression(missing),
         'fill-extrusion-height': reachHeightExpression(),
-        'fill-extrusion-opacity': 0.9,
+        'fill-extrusion-vertical-scale': paint.columnScale,
+        'fill-extrusion-opacity': paint.columnOpacity,
+      },
+      layout: {
+        visibility: 'none',
+      },
+    },
+    beforeId,
+  );
+
+  // The real buildings, rising where the columns have sunk. Their colours come
+  // from feature state, written as their tiles arrive.
+  map.addLayer(
+    {
+      id: REACH_BUILDINGS_LAYER_ID,
+      type: 'fill-extrusion',
+      source: BUILDINGS.source,
+      'source-layer': BUILDINGS.sourceLayer,
+      minzoom: BUILDINGS_FROM_ZOOM,
+      filter: STANDING_BUILDINGS,
+      paint: {
+        'fill-extrusion-color': paintedBuildingColourExpression(),
+        'fill-extrusion-height': ['get', 'height'],
+        'fill-extrusion-base': ['get', 'min_height'],
+        'fill-extrusion-vertical-scale': BUILDING_RISE,
+        'fill-extrusion-opacity': 1,
       },
       layout: {
         visibility: 'none',
@@ -419,6 +485,8 @@ function MapView() {
   // for, so turning reach back on redoes neither when nothing changed meanwhile.
   const reachSourcePayloadRef = useRef<ReachPayload | null>(null);
   const reachColouredForRef = useRef<ReachColouredFor | null>(null);
+  // Which of that payload's blocks each building stands in.
+  const reachBuildingsRef = useRef<BuildingBlocks | null>(null);
   // The category pins at the ends of the block's lines, each with its root's disposer.
   const reachPinsRef = useRef<Array<{ marker: mapboxgl.Marker; dispose: () => void }>>([]);
   const [mapReady, setMapReady] = useState(false);
@@ -558,13 +626,8 @@ function MapView() {
         // Everyday reach intercepts all clicks: select the block under the
         // pointer, and a click off every block clears the selection
         if (useReachStore.getState().enabled) {
-          const reachLayers = visibleReachLayers(map);
-          const block =
-            reachLayers.length > 0
-              ? map.queryRenderedFeatures(e.point, { layers: reachLayers })[0]
-              : undefined;
-          const cell: unknown = block?.properties?.h;
-          useReachStore.getState().selectCell(typeof cell === 'string' ? cell : null);
+          const cell = reachCellAt(map, e.point, reachBuildingsRef.current, reachSourcePayloadRef.current);
+          useReachStore.getState().selectCell(cell);
           return;
         }
 
@@ -639,11 +702,8 @@ function MapView() {
 
         // Everyday reach: pointer over a block, the default cursor elsewhere
         if (useReachStore.getState().enabled) {
-          const reachLayers = visibleReachLayers(map);
-          const overBlock =
-            reachLayers.length > 0 &&
-            map.queryRenderedFeatures(e.point, { layers: reachLayers }).length > 0;
-          map.getCanvas().style.cursor = overBlock ? 'pointer' : '';
+          const cell = reachCellAt(map, e.point, reachBuildingsRef.current, reachSourcePayloadRef.current);
+          map.getCanvas().style.cursor = cell ? 'pointer' : '';
           return;
         }
 
@@ -684,6 +744,7 @@ function MapView() {
       reachSelectedIdRef.current = null;
       reachSourcePayloadRef.current = null;
       reachColouredForRef.current = null;
+      reachBuildingsRef.current = null;
       reachPinsRef.current.forEach(({ marker, dispose }) => {
         marker.remove();
         dispose();
@@ -846,6 +907,9 @@ function MapView() {
     } else {
       addReachLayers(map, reachSource, reachPayload.meta.metresPerMinute);
     }
+    // The buildings start again too: the old blocks' numbers mean nothing here.
+    map.removeFeatureState(BUILDINGS);
+    reachBuildingsRef.current = createBuildingBlocks(reachPayload.features);
     reachSourcePayloadRef.current = reachPayload;
   }, [reachPayload, reachSource, reachEnabled, mapReady]);
 
@@ -867,16 +931,16 @@ function MapView() {
       return;
     }
 
-    let classes: Uint8Array | null = null;
+    // Only the blocks whose colour class changed are written, since Mapbox
+    // re-evaluates the paint of every feature whose state is set. The classes
+    // follow the payload's block order, and block i's feature id is i. A new
+    // city's blocks are all written, which overwrites a previous city's states on
+    // the same ids.
+    const classes = missingClasses(reachColumns, reachNeeds, reachMinutes, reachK);
+    const changed = changedBlocks(last?.payload === reachPayload ? last.classes : null, classes);
     if (REACH_RECOLOUR === 'feature-state') {
-      // Feature state restyles without reloading tiles, but Mapbox re-evaluates
-      // the paint of every block whose state is set, so only the blocks whose
-      // colour class changed are written. The classes follow the payload's
-      // block order, and block i's feature id is i. A new city's blocks are all
-      // written, which overwrites a previous city's states on the same ids.
-      classes = missingClasses(reachColumns, reachNeeds, reachMinutes, reachK);
-      const previous = last?.payload === reachPayload ? last.classes : null;
-      for (const i of changedBlocks(previous, classes)) {
+      // Feature state restyles without reloading tiles.
+      for (const i of changed) {
         map.setFeatureState({ source: REACH_SOURCE_ID, id: i }, { missing: classes[i] });
       }
     } else {
@@ -890,11 +954,16 @@ function MapView() {
         reachExtrusionColourExpression(missing),
       );
     }
+    for (const i of changed) {
+      for (const id of reachBuildingsRef.current?.inBlocks([i]) ?? []) {
+        map.setFeatureState({ ...BUILDINGS, id }, { missing: classes[i] });
+      }
+    }
     reachColouredForRef.current = { payload: reachPayload, needs: reachNeeds, minutes: reachMinutes, k: reachK, classes };
   }, [reachPayload, reachColumns, reachNeeds, reachMinutes, reachK, reachEnabled, mapReady]);
 
   // Outline the selected block on its own one-block source, and turn its column
-  // gold through feature state. Neither touches the blocks' filter or paint, so a
+  // and buildings gold through feature state. Neither touches the blocks' filter or paint, so a
   // selection never reloads their tiles. A block missing from the payload (say,
   // from another city's link) selects nothing here.
   useEffect(() => {
@@ -918,28 +987,77 @@ function MapView() {
     const previous = reachSelectedIdRef.current;
     if (previous !== null && previous !== next) {
       map.removeFeatureState({ source: REACH_SOURCE_ID, id: previous }, 'selected');
+      for (const id of reachBuildingsRef.current?.inBlocks([previous]) ?? []) {
+        map.removeFeatureState({ ...BUILDINGS, id }, 'selected');
+      }
     }
     if (next !== null) {
       map.setFeatureState({ source: REACH_SOURCE_ID, id: next }, { selected: true });
+      for (const id of reachBuildingsRef.current?.inBlocks([next]) ?? []) {
+        map.setFeatureState({ ...BUILDINGS, id }, { selected: true });
+      }
     }
     reachSelectedIdRef.current = next;
   }, [reachSelectedCell, reachPayload, reachIndex, mapReady]);
 
-  // Show the reach layers for the switch, the payload and 3D: the flat fill in
-  // 2D, the columns in 3D. Mapbox skips an unchanged visibility, so a re-run
-  // reloads nothing.
+  // Show the reach layers for the switch, the payload, 3D and Buildings: the flat
+  // fill in 2D, the columns in 3D, and the real buildings in their place up close.
+  // Mapbox skips an unchanged value, so a re-run reloads nothing.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
     const visible = reachLayerVisibility({ enabled: reachEnabled, ready: reachReady, is3D, buildingsOn });
     setLayerVisibility(map, [REACH_FILL_LAYER_ID], visible.fill);
     setLayerVisibility(map, [REACH_EXTRUSION_LAYER_ID], visible.extrusion);
+    setLayerVisibility(map, [REACH_BUILDINGS_LAYER_ID], visible.painted);
     setLayerVisibility(
       map,
       [REACH_SELECTED_CASING_LAYER_ID, REACH_SELECTED_LAYER_ID],
       visible.selection,
     );
+    if (!map.getSource(REACH_SOURCE_ID)) return;
+    const paint = reachPaint({ is3D, buildingsOn });
+    map.setPaintProperty(REACH_FILL_LAYER_ID, 'fill-opacity', paint.fillOpacity);
+    map.setPaintProperty(REACH_EXTRUSION_LAYER_ID, 'fill-extrusion-vertical-scale', paint.columnScale);
+    map.setPaintProperty(REACH_EXTRUSION_LAYER_ID, 'fill-extrusion-opacity', paint.columnOpacity);
+    map.setLayerZoomRange(REACH_EXTRUSION_LAYER_ID, 0, paint.columnMaxZoom);
   }, [reachEnabled, reachReady, is3D, buildingsOn, mapReady]);
+
+  const { selection: linksVisible, painted: buildingsPainted } = reachLayerVisibility({
+    enabled: reachEnabled,
+    ready: reachReady,
+    is3D,
+    buildingsOn,
+  });
+
+  // Colour the buildings as their tiles arrive, a batch at a time.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady || !buildingsPainted || !reachPayload) return;
+
+    return workAsTilesArrive(map, BUILDINGS.source, (tilesArrived) => {
+      const buildings = reachBuildingsRef.current;
+      const classes = reachColouredForRef.current?.classes;
+      if (!buildings || !classes) return false;
+      if (tilesArrived) {
+        buildings.learn(
+          map.querySourceFeatures(BUILDINGS.source, {
+            sourceLayer: BUILDINGS.sourceLayer,
+            filter: STANDING_BUILDINGS,
+          }),
+        );
+      }
+      const { lng, lat } = map.getCenter();
+      const batch = buildings.takeWaiting([lng, lat], BUILDINGS_PER_BATCH);
+      for (const { id, block } of batch) {
+        // Today's class and selection: either may have changed while it waited.
+        const missing = classes[block];
+        const selected = block === reachSelectedIdRef.current;
+        map.setFeatureState({ ...BUILDINGS, id }, selected ? { missing, selected } : { missing });
+      }
+      return batch.length === BUILDINGS_PER_BATCH;
+    });
+  }, [buildingsPainted, reachPayload, mapReady]);
 
   // Lines from the selected block's centre to its nearest chosen places within
   // the limit. None while the card is loading or stale, or without a selection
@@ -951,7 +1069,6 @@ function MapView() {
     const centre = cellCentre(feature.geometry.coordinates[0]);
     return linkLines(reachCard, feature.properties, reachK, reachMinutes, reachNeeds, centre);
   }, [reachEnabled, reachCard, reachPayload, reachK, reachSelectedCell, reachMinutes, reachNeeds]);
-  const linksVisible = reachLayerVisibility({ enabled: reachEnabled, ready: reachReady, is3D, buildingsOn }).selection;
 
   // The walks: dashed answer-colour lines above the context layers, each over a
   // dark casing so it reads on every block class. Both go just under the first
