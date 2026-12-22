@@ -14,6 +14,7 @@ import { useGeoSearchStore } from '../store/geoSearchStore';
 import { useReachStore } from '../store/reachStore';
 import { resetForCityChange } from '../lib/cityChange';
 import { isHydrating } from '../lib/shareState';
+import { BUILDINGS_FROM_ZOOM, BUILDING_RISE, STANDING_BUILDINGS } from '../lib/buildings3d';
 import { showsPolygon } from '../lib/drawFeatures';
 import { heatmapPoints, heatmapWeight } from '../lib/heatmapExposure';
 import { answerBeforeId, contextBeforeId, reachBeforeId } from '../lib/layerOrder';
@@ -176,10 +177,13 @@ function addExtrusionLayer(map: mapboxgl.Map) {
     type: 'fill-extrusion',
     source: 'composite',
     'source-layer': 'building',
+    minzoom: BUILDINGS_FROM_ZOOM,
+    filter: STANDING_BUILDINGS,
     paint: {
       'fill-extrusion-color': SURFACE.extrusion,
       'fill-extrusion-height': ['get', 'height'],
       'fill-extrusion-base': ['get', 'min_height'],
+      'fill-extrusion-vertical-scale': BUILDING_RISE,
       'fill-extrusion-opacity': 0.7,
     },
   });
