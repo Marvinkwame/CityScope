@@ -130,7 +130,7 @@ describe("the map's key", () => {
   it('names the three classes and says nothing about height in 2D', async () => {
     await turnReachOnAndWait();
     expect(entries()).toEqual(CLASSES);
-    expect(screen.queryByText(/Height shows residents/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/height shows residents/i)).not.toBeInTheDocument();
   });
 
   it('explains the painted buildings in 3D, and only the columns once Buildings is off', async () => {
@@ -139,13 +139,13 @@ describe("the map's key", () => {
     expect(entries()).toEqual([...CLASSES, 'No residents counted']);
     expect(
       screen.getByText(
-        "Height shows residents. Zoom in and real buildings take their block's colour: the walk is measured from the block's centre, not from each building.",
+        "Column height shows residents. Zoom in and real buildings take their block's colour: the walk is measured from the block's centre, not from each building.",
       ),
     ).toBeInTheDocument();
 
     await user.click(screen.getByLabelText('Buildings'));
 
     expect(entries()).toEqual(CLASSES);
-    expect(screen.getByText('Height shows residents.')).toBeInTheDocument();
+    expect(screen.getByText('Column height shows residents.')).toBeInTheDocument();
   });
 });

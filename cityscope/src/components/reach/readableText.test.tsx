@@ -32,7 +32,7 @@ it('all the text in the Everyday reach panel is readable, with one need chosen a
     'At least one need stays chosen',
     'Within the limit, by need',
     'No residents counted',
-    "Height shows residents. Zoom in and real buildings take their block's colour: the walk is measured from the block's centre, not from each building.",
+    "Column height shows residents. Zoom in and real buildings take their block's colour: the walk is measured from the block's centre, not from each building.",
     'Agreement with Mapbox',
     '20',
     'Pharmacy',

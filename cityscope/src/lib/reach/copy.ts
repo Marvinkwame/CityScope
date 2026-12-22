@@ -94,7 +94,7 @@ export function switchCaption(a: ReachAvailability): string | null {
 /** What height means in 3D, and what a painted building does and doesn't say. Null in 2D. */
 export function legendNote({ is3D, buildingsOn }: { is3D: boolean; buildingsOn: boolean }): string | null {
   if (!is3D) return null;
-  const height = 'Height shows residents.';
+  const height = 'Column height shows residents.';
   if (!buildingsOn) return height;
   return `${height} Zoom in and real buildings take their block's colour: the walk is measured from the block's centre, not from each building.`;
 }
