@@ -7,9 +7,10 @@ const PAUSE_MS = 100;
  * Runs `work` as a source's tiles arrive, but never while the map is being
  * moved. It doesn't wait for Mapbox's `idle`, which comes only when every tile
  * of every source has loaded: many seconds on a slow connection. `work` is told
- * whether tiles arrived since it last ran, and returns whether more is left to
- * do. It runs once at the start, for the tiles already there. Returns a function
- * that stops it.
+ * whether tiles may have arrived since it last ran, and returns whether more is
+ * left to do. A move counts as an arrival, because Mapbox says nothing when a
+ * tile comes back from its cache. It runs once at the start, for the tiles
+ * already there. Returns a function that stops it.
  */
 export function workAsTilesArrive(
   map: Pick<MapboxMap, 'on' | 'off' | 'isMoving'>,
@@ -30,18 +31,20 @@ export function workAsTilesArrive(
     tilesArrived = false;
     if (work(arrived)) soon();
   }
-  const noteTile = (event: MapSourceDataEvent) => {
-    if (event.sourceId !== source || !event.tile) return;
+  const lookAgain = () => {
     tilesArrived = true;
     soon();
   };
+  const noteTile = (event: MapSourceDataEvent) => {
+    if (event.sourceId === source && event.tile) lookAgain();
+  };
 
   map.on('sourcedata', noteTile);
-  map.on('moveend', soon);
+  map.on('moveend', lookAgain);
   soon();
   return () => {
     map.off('sourcedata', noteTile);
-    map.off('moveend', soon);
+    map.off('moveend', lookAgain);
     if (timer !== null) clearTimeout(timer);
   };
 }

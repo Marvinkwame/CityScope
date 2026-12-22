@@ -67,6 +67,12 @@ it('waits while the map is being moved, then works when it stops', () => {
   expect(work.mock.calls).toEqual([[true]]);
 });
 
+it('looks for tiles after every move, since Mapbox says nothing when one comes back from its cache', () => {
+  map.fire('moveend');
+  vi.runAllTimers();
+  expect(work.mock.calls).toEqual([[true]]);
+});
+
 it('carries on until there is nothing left, saying whether tiles arrived since', () => {
   work.mockReturnValueOnce(true).mockReturnValueOnce(true);
   map.tile();
