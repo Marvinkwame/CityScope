@@ -4,7 +4,7 @@ import Typography from '@mui/material/Typography';
 import CloseIcon from '@mui/icons-material/Close';
 import { useRoute } from '../hooks/useRoute';
 import { useRouteStore } from '../store/routeStore';
-import { MONO, ROLE } from '../theme';
+import { MONO, QUIET_TEXT, ROLE } from '../theme';
 import StatRow, { type StatItem } from './results/StatRow';
 import { distanceParts, formatDistance } from './results/format';
 
@@ -87,7 +87,7 @@ function RouteResultsPanel() {
             </Typography>
             <Typography
               variant="caption"
-              sx={{ fontFamily: MONO, color: 'rgba(255,255,255,0.3)', whiteSpace: 'nowrap' }}
+              sx={{ fontFamily: MONO, color: QUIET_TEXT, whiteSpace: 'nowrap' }}
             >
               {formatDistance(step.distanceM)}
             </Typography>

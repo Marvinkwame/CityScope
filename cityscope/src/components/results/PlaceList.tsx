@@ -4,7 +4,7 @@ import ButtonBase from '@mui/material/ButtonBase';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
 import { flyToPlace } from '../../lib/flyToPlace';
-import { MONO, ROLE } from '../../theme';
+import { MONO, QUIET_TEXT, ROLE } from '../../theme';
 import CategoryIcon from './CategoryIcon';
 import SectionLabel from './SectionLabel';
 import { categoryLabel, formatCount } from './format';
@@ -77,14 +77,14 @@ function PlaceList({
                   sx={{ flex: 1, minWidth: 0, fontSize: '0.72rem', color: 'rgba(255,255,255,0.86)' }}
                 >
                   {name}
-                  <Box component="span" sx={{ color: 'rgba(255,255,255,0.4)', ml: 0.75 }}>
+                  <Box component="span" sx={{ color: QUIET_TEXT, ml: 0.75 }}>
                     {categoryLabel(p.category)}
                   </Box>
                 </Typography>
                 {p.meta && (
                   <Typography
                     component="span"
-                    sx={{ fontFamily: MONO, fontSize: '0.64rem', color: 'rgba(255,255,255,0.4)', flexShrink: 0 }}
+                    sx={{ fontFamily: MONO, fontSize: '0.64rem', color: QUIET_TEXT, flexShrink: 0 }}
                   >
                     {p.meta}
                   </Typography>

@@ -14,7 +14,7 @@ import { useCities } from '../hooks/useCities';
 import ShareButton from './ShareButton';
 import ExamplesButton from './ExamplesButton';
 import { alpha } from '@mui/material/styles';
-import { AMBER, CYAN, INK, INK_1, MONO, DISPLAY } from '../theme';
+import { AMBER, CYAN, INK, INK_1, MONO, DISPLAY, QUIET_TEXT } from '../theme';
 
 const NAV_HEIGHT = 56;
 
@@ -108,16 +108,16 @@ function LiveReadout() {
       }}
     >
       <Box sx={{ display: 'flex', gap: 0.75, color: 'rgba(255,255,255,0.55)' }}>
-        <Box component="span" sx={{ color: 'rgba(255,255,255,0.30)' }}>LAT</Box>
+        <Box component="span" sx={{ color: QUIET_TEXT }}>LAT</Box>
         <Box component="span" sx={{ color: CYAN }}>{fmt(view.lat, ['N', 'S'])}</Box>
       </Box>
       <Box sx={{ display: 'flex', gap: 0.75, color: 'rgba(255,255,255,0.55)' }}>
-        <Box component="span" sx={{ color: 'rgba(255,255,255,0.30)' }}>LON</Box>
+        <Box component="span" sx={{ color: QUIET_TEXT }}>LON</Box>
         <Box component="span" sx={{ color: CYAN }}>{fmt(view.lng, ['E', 'W'])}</Box>
       </Box>
       <Box sx={{ width: '1px', height: 12, background: 'rgba(255,255,255,0.1)' }} />
       <Box sx={{ display: 'flex', gap: 0.75, color: 'rgba(255,255,255,0.55)' }}>
-        <Box component="span" sx={{ color: 'rgba(255,255,255,0.30)' }}>Z</Box>
+        <Box component="span" sx={{ color: QUIET_TEXT }}>Z</Box>
         <Box component="span" sx={{ color: 'rgba(255,255,255,0.78)' }}>{view.zoom.toFixed(1)}</Box>
       </Box>
     </Box>

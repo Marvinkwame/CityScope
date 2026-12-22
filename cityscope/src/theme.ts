@@ -196,6 +196,12 @@ const theme = createTheme({
         },
       },
     },
+    MuiInputBase: {
+      styleOverrides: {
+        // MUI draws hint text at half strength, which is too faint here.
+        input: { '&::placeholder': { color: QUIET_TEXT, opacity: 1 } },
+      },
+    },
     MuiToggleButton: {
       styleOverrides: {
         root: {

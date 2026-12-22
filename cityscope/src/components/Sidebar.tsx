@@ -19,7 +19,7 @@ import RouteControls from './RouteControls';
 import DrawControls from './DrawControls';
 import LayerSwitchRow from './LayerSwitchRow';
 import ReachPanel from './reach/ReachPanel';
-import { AMBER, CYAN, MONO, DISPLAY, PANEL_GRADIENT, ROLE, SURFACE, heatRampGradientCss } from '../theme';
+import { AMBER, CYAN, MONO, DISPLAY, PANEL_GRADIENT, QUIET_TEXT, ROLE, SURFACE, heatRampGradientCss } from '../theme';
 import { useUIStore } from '../store/uiStore';
 import { useReachStore } from '../store/reachStore';
 import { useReachPayload } from '../hooks/useReachPayload';
@@ -171,7 +171,7 @@ function Sidebar() {
                             fontWeight: 500,
                             letterSpacing: '1.5px',
                             textTransform: 'uppercase',
-                            color: 'rgba(255,255,255,0.40)',
+                            color: QUIET_TEXT,
                           }}
                         >
                           POI Density
@@ -193,7 +193,7 @@ function Sidebar() {
                               sx={{
                                 fontFamily: MONO,
                                 fontSize: '0.55rem',
-                                color: 'rgba(255,255,255,0.40)',
+                                color: QUIET_TEXT,
                               }}
                             >
                               {t}
@@ -275,7 +275,7 @@ function Sidebar() {
               fontFamily: MONO,
               fontSize: '0.55rem',
               letterSpacing: '0.5px',
-              color: 'rgba(255,255,255,0.35)',
+              color: QUIET_TEXT,
             }}
             noWrap
           >
@@ -287,7 +287,7 @@ function Sidebar() {
             fontFamily: MONO,
             fontSize: '0.5rem',
             letterSpacing: '1px',
-            color: 'rgba(255,255,255,0.30)',
+            color: QUIET_TEXT,
             flexShrink: 0,
           }}
         >

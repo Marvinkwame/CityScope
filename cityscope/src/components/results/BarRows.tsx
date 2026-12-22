@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { MONO, ROLE } from '../../theme';
+import { MONO, QUIET_TEXT, ROLE } from '../../theme';
 import CategoryIcon from './CategoryIcon';
 import SectionLabel from './SectionLabel';
 import type { BarRowView } from './bars';
@@ -56,7 +56,7 @@ function BarRows({ title, rows }: { title: string; rows: ReadonlyArray<BarRowVie
             <Typography aria-hidden sx={{ fontFamily: MONO, fontSize: '0.7rem', color: 'rgba(255,255,255,0.92)' }}>
               {row.value}
               {row.detail !== undefined && (
-                <Box component="span" sx={{ color: 'rgba(255,255,255,0.4)', ml: 0.75 }}>
+                <Box component="span" sx={{ color: QUIET_TEXT, ml: 0.75 }}>
                   {row.detail}
                 </Box>
               )}
