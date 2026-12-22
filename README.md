@@ -17,6 +17,7 @@
 - **What it shows.** 42,425 populated blocks (**H3** resolution-9 hexagons) across eight cities, each with its estimated residents and its walk to the nearest place for each of six needs: 254,550 walks in all. Pick a time limit (5–20 minutes) and the needs you care about; every block recolours, and the headline (the share of residents within reach of them all) is recalculated in the browser in one pass over **typed arrays**, with no server call. Click a block to see its walks.
 - **How the walks are measured.** Along each city's OpenStreetMap streets and paths. The build runs one **multi-source Dijkstra** search per need, outward from all of its places at once, so London's 2.7-million-node network needs six searches, about a minute in all. Squares and quays mapped as outlines get straight crossings first, so walks cut across them.
 - **How it's checked.** Each city's walking pace is fitted against Mapbox walking isochrones on 60 sample blocks and graded on a held-out half: **90–96% agreement at 5 minutes, 97–100% at 15**. The app shows each figure beside its base rate (what always answering "within" would score), because at 15 minutes that alone is high.
+- **Two cities side by side.** Compare any two of the eight as 3D models, drawn with Three.js at one scale and turned together, under the same time limit and needs.
 - **Where it's wrong.** The blocks it still gets most wrong, and why, are written up under [Where it breaks](docs/everyday-reach.md#where-it-breaks).
 
 Share of residents with all six needs within 15 minutes' walk, and the range across each city's calibrated pace. **Not a ranking:** the cities cover very different areas, and OpenStreetMap is more complete in some than others.
@@ -40,6 +41,10 @@ Share of residents with all six needs within 15 minutes' walk, and the range acr
 
 *Zoom in and the blocks give way to the real buildings, each in its block's colour: here Berlin's Spandau at 10 minutes.*
 
+![Paris and London as 3D models at the same scale: 95% of Paris's residents and 33% of London's can walk to all six needs within 10 minutes](docs/images/compare-paris-london.png)
+
+*Paris and London at 10 minutes, at the same scale. Each covers a different area: the 20 arrondissements against all 33 boroughs.*
+
 ## Also in the app
 
 - **District statistics:** click a district for a live PostGIS query (`ST_Contains`, `ST_Area`): place count, density per km², top categories, and how it compares with the city.
@@ -52,7 +57,7 @@ Share of residents with all six needs within 15 minutes' walk, and the range acr
 
 ## Tech stack
 
-**Frontend:** React 19 · TypeScript · Vite 8 · Mapbox GL JS 3 · `@mapbox/mapbox-gl-draw` · Turf.js · Material UI 7 · Zustand 5 · TanStack Query 5 · Vitest
+**Frontend:** React 19 · TypeScript · Vite 8 · Mapbox GL JS 3 · `@mapbox/mapbox-gl-draw` · Three.js · Turf.js · Material UI 7 · Zustand 5 · TanStack Query 5 · Vitest
 
 **Backend:** Node.js · TypeScript · Express 5 · **PostgreSQL + PostGIS** (`pg`) · Vitest
 
