@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { useMapStore } from '../../store/mapStore';
 import { useReachStore } from '../../store/reachStore';
 import { stubApi } from '../../test/fetchStub';
 import { REACH_PATH, reachPayload } from '../../test/reachFixture';
@@ -117,4 +118,34 @@ it('a payload that fails the reliability bar turns the switch off and says why',
   expect(reachSwitch()).not.toBeChecked();
   expect(reachSwitch()).toBeDisabled();
   expect(screen.queryByText(ALL_SIX_IN_15)).not.toBeInTheDocument();
+});
+
+describe("the map's key", () => {
+  const CLASSES = ['All met', 'One missing', 'Two or more missing'];
+  const entries = () =>
+    within(screen.getByRole('list', { name: 'Blocks on the map' }))
+      .getAllByRole('listitem')
+      .map((entry) => entry.textContent);
+
+  it('names the three classes and says nothing about height in 2D', async () => {
+    await turnReachOnAndWait();
+    expect(entries()).toEqual(CLASSES);
+    expect(screen.queryByText(/height shows residents/i)).not.toBeInTheDocument();
+  });
+
+  it('explains the painted buildings in 3D, and only the columns once Buildings is off', async () => {
+    useMapStore.setState({ is3D: true });
+    const user = await turnReachOnAndWait();
+    expect(entries()).toEqual([...CLASSES, 'No residents counted']);
+    expect(
+      screen.getByText(
+        "Column height shows residents. Zoom in and real buildings take their block's colour: the walk is measured from the block's centre, not from each building.",
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByLabelText('Buildings'));
+
+    expect(entries()).toEqual(CLASSES);
+    expect(screen.getByText('Column height shows residents.')).toBeInTheDocument();
+  });
 });

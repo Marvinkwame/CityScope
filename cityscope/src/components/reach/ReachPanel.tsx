@@ -10,6 +10,8 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { alpha } from '@mui/material/styles';
 import { useReachPayload } from '../../hooks/useReachPayload';
 import { useReachSummary } from '../../hooks/useReachSummary';
+import { useLayerStore } from '../../store/layerStore';
+import { useMapStore } from '../../store/mapStore';
 import { useReachStore } from '../../store/reachStore';
 import { coverageLine, headlineSentence, needBarRows, percent, rangeExplanation, rangeLine } from '../../lib/reach/copy';
 import { REACH_NEEDS, pickStop } from '../../lib/reach/model';
@@ -95,6 +97,8 @@ function ReachPanel() {
   const setEnabled = useReachStore((s) => s.setEnabled);
   const setMinutes = useReachStore((s) => s.setMinutes);
   const toggleNeed = useReachStore((s) => s.toggleNeed);
+  const is3D = useMapStore((s) => s.is3D);
+  const buildingsOn = useLayerStore((s) => s.layers.buildings);
 
   // The time under the slider while it is dragged, before it is committed.
   const [preview, setPreview] = useState<ReachMinutes | null>(null);
@@ -174,7 +178,7 @@ function ReachPanel() {
         <BarRows title="Within the limit, by need" rows={needBarRows(summary.perNeed, needs)} />
       </Box>
 
-      <ReachLegend needCount={needs.length} />
+      <ReachLegend needCount={needs.length} is3D={is3D} buildingsOn={buildingsOn} />
 
       <Box>
         <Button

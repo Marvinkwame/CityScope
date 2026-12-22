@@ -1,6 +1,7 @@
 import CssBaseline from '@mui/material/CssBaseline';
 import { act, screen } from '@testing-library/react';
 import { it } from 'vitest';
+import { useMapStore } from '../../store/mapStore';
 import { useReachStore } from '../../store/reachStore';
 import { expectReadable, parseColour } from '../../test/contrast';
 import { stubApi } from '../../test/fetchStub';
@@ -18,6 +19,7 @@ const BRIGHTEST_MAP = parseColour(REACH_CLASS.allMet);
 it('all the text in the Everyday reach panel is readable, with one need chosen and the method open', async () => {
   stubApi({ [REACH_PATH]: () => ({ status: 200, body: reachPayload() }) });
   useReachStore.setState({ enabled: true, needs: ['sm'] });
+  useMapStore.setState({ is3D: true });
   const { container, user } = renderWithProviders(
     <>
       <CssBaseline />
@@ -29,6 +31,8 @@ it('all the text in the Everyday reach panel is readable, with one need chosen a
   expectReadable(container, SIDEBAR, [
     'At least one need stays chosen',
     'Within the limit, by need',
+    'No residents counted',
+    "Column height shows residents. Zoom in and real buildings take their block's colour: the walk is measured from the block's centre, not from each building.",
     'Agreement with Mapbox',
     '20',
     'Pharmacy',

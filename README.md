@@ -36,6 +36,10 @@ Share of residents with all six needs within 15 minutes' walk, and the range acr
 
 *New York in 3D at 15 minutes. Each block rises by its estimated residents: Manhattan's stand tallest, and the darker blocks in Queens are missing one need or more.*
 
+![Berlin's Spandau in 3D up close: each real building takes the colour of the block it stands in, with one block selected in gold and its walks drawn along the streets](docs/images/everyday-reach-painted-buildings.png)
+
+*Zoom in and the blocks give way to the real buildings, each in its block's colour: here Berlin's Spandau at 10 minutes.*
+
 ## Also in the app
 
 - **District statistics:** click a district for a live PostGIS query (`ST_Contains`, `ST_Area`): place count, density per km², top categories, and how it compares with the city.

@@ -39,6 +39,9 @@ export const SURFACE = {
   panelTop: '#16171A', // top of the sidebar gradient
   hover: '#1C1D22', // hover fill on graphite
   extrusion: '#3E424B', // 3D buildings
+  // A 3D building with no residents counted, among ones in the reach colours.
+  // Lighter than `extrusion`, which is as dark as `twoPlusMissing`.
+  uncounted: '#595B60',
 } as const;
 
 /**
@@ -54,6 +57,9 @@ export const REACH_CLASS = {
 
 /** The flat reach fill's single layer opacity. */
 export const REACH_FILL_OPACITY = 0.9;
+
+/** The class colours on the ground among the painted 3D buildings, faint so the buildings carry the answer. */
+export const REACH_GROUND_TINT = 0.22;
 
 /** The selected block: a gold line over an ink casing. */
 export const REACH_SELECTION = { line: ROLE.you, casing: INK } as const;

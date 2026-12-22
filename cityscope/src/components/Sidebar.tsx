@@ -23,6 +23,9 @@ import { AMBER, CYAN, MONO, DISPLAY, PANEL_GRADIENT, QUIET_TEXT, ROLE, SURFACE, 
 import { useUIStore } from '../store/uiStore';
 import { useReachStore } from '../store/reachStore';
 import { useReachPayload } from '../hooks/useReachPayload';
+import { useZoomedIn } from '../hooks/useZoomedIn';
+import { useMapStore } from '../store/mapStore';
+import { BUILDINGS_FROM_ZOOM, buildingsHint } from '../lib/buildings3d';
 import { switchCaption } from '../lib/reach/copy';
 import { NAV_HEIGHT } from './Navbar';
 import { clearForReach, clearReach } from '../lib/viewExclusivity';
@@ -90,6 +93,10 @@ function Sidebar() {
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
   const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
   const selectedCity = useCityStore((s) => s.selectedCity);
+  const is3D = useMapStore((s) => s.is3D);
+  const reachOn = useReachStore((s) => s.enabled);
+  const zoomedIn = useZoomedIn(BUILDINGS_FROM_ZOOM);
+  const buildingsCaption = buildingsHint({ is3D, buildingsOn: layers.buildings, reachOn, zoomedIn });
 
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -144,6 +151,7 @@ function Sidebar() {
                     colour={color}
                     on={on}
                     busy={id === 'heatmap' && poisFetching}
+                    caption={id === 'buildings' ? buildingsCaption : null}
                     onChange={(next) => {
                       if (id === 'heatmap' && next) clearReach();
                       toggleLayer(id);

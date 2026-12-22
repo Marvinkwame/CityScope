@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { REACH_CLASS, ROLE } from '../../theme';
+import { parseColour } from '../../test/contrast';
+import { paintAt } from '../../test/mapboxEngine';
+import { REACH_CLASS, REACH_FILL_OPACITY, REACH_GROUND_TINT, REACH_SELECTION, ROLE, SURFACE } from '../../theme';
 import {
   MISSING_FROM_STATE,
   classOf,
   missingCount,
   missingCountExpression,
+  paintedBuildingColourExpression,
   reachColourExpression,
   reachExtrusionColourExpression,
   reachHeightExpression,
   reachLegend,
+  reachPaint,
 } from './expressions';
 import { NEED_IDS } from './model';
 import type { ReachProperties } from './model';
@@ -67,6 +71,49 @@ const FIXTURE_PROPS: ReachProperties[] = [
   { ...A, h: 'd', pk: 65535, st: 65535, sc: 9000 },
   { ...A, h: 'e', r: 0, sm: 665, ph: 666, dr: 667 },
 ];
+
+describe('painted buildings', () => {
+  const colour = (state: State) =>
+    parseColour(String(paintAt('fill-extrusion', 'fill-extrusion-color', paintedBuildingColourExpression(), { zoom: 16, state })));
+
+  it("takes the block's class colour, and gold while the block is selected", () => {
+    expect(colour({ missing: 0 })).toEqual(parseColour(REACH_CLASS.allMet));
+    expect(colour({ missing: 1 })).toEqual(parseColour(REACH_CLASS.oneMissing));
+    expect(colour({ missing: 2 })).toEqual(parseColour(REACH_CLASS.twoPlusMissing));
+    expect(colour({ missing: 2, selected: true })).toEqual(parseColour(REACH_SELECTION.line));
+  });
+
+  it('is grey with no block, never the colour of an answer', () => {
+    expect(colour({})).toEqual(parseColour(SURFACE.uncounted));
+  });
+});
+
+describe('reachPaint', () => {
+  it('sinks the columns into the ground tint by zoom 15, where the buildings start', () => {
+    const paint = reachPaint({ is3D: true, buildingsOn: true });
+    const scale = (zoom: number) => paintAt('fill-extrusion', 'fill-extrusion-vertical-scale', paint.columnScale, { zoom });
+    const opacity = (zoom: number) => paintAt('fill-extrusion', 'fill-extrusion-opacity', paint.columnOpacity, { zoom });
+    const tint = (zoom: number) => paintAt('fill', 'fill-opacity', paint.fillOpacity, { zoom });
+
+    expect([scale(12), scale(14.4), scale(15)]).toEqual([1, 1, 0]);
+    expect([opacity(12), opacity(14.4)]).toEqual([0.9, 0.9]);
+    expect(opacity(15)).toBeCloseTo(REACH_GROUND_TINT);
+    expect([tint(14.9), tint(15), tint(18)]).toEqual([0, REACH_GROUND_TINT, REACH_GROUND_TINT]);
+    expect(paint.columnMaxZoom).toBe(15);
+  });
+
+  it('keeps full columns at every zoom with Buildings off', () => {
+    expect(reachPaint({ is3D: true, buildingsOn: false })).toMatchObject({
+      columnScale: 1,
+      columnOpacity: 0.9,
+      columnMaxZoom: 24,
+    });
+  });
+
+  it('keeps the flat fill at its own opacity in 2D', () => {
+    expect(reachPaint({ is3D: false, buildingsOn: true }).fillOpacity).toBe(REACH_FILL_OPACITY);
+  });
+});
 
 describe('reach expressions', () => {
   it('builds a single-need expression without a sum', () => {

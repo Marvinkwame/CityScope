@@ -1,6 +1,8 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
+import type { Map as MapboxMap } from 'mapbox-gl';
 import { beforeEach, expect, it } from 'vitest';
 import { useLayerStore } from '../store/layerStore';
+import { useMapStore } from '../store/mapStore';
 import { stubApi } from '../test/fetchStub';
 import { REACH_PATH, reachPayload } from '../test/reachFixture';
 import { renderWithProviders } from '../test/render';
@@ -64,4 +66,29 @@ it('leaves the other layers as they were when Everyday reach turns on', async ()
   expect(switchFor('Roads')).not.toBeChecked();
   expect(switchFor('Buildings')).toBeChecked();
   expect(switchFor('Districts')).toBeChecked();
+});
+
+/** Just enough of a map to read its zoom and hear it change. */
+function fakeMap(zoom: number) {
+  const heard = new Set<() => void>();
+  return {
+    getZoom: () => zoom,
+    on: (_type: string, listener: () => void) => heard.add(listener),
+    off: (_type: string, listener: () => void) => heard.delete(listener),
+    zoomTo(next: number) {
+      zoom = next;
+      heard.forEach((listener) => listener());
+    },
+  };
+}
+
+it('tells you to zoom in for 3D buildings, until you have', () => {
+  const map = fakeMap(12);
+  useMapStore.setState({ is3D: true, map: map as unknown as MapboxMap });
+  renderWithProviders(<Sidebar />);
+  expect(switchFor('Buildings')).toHaveAccessibleDescription('Zoom in to see buildings in 3D');
+
+  act(() => map.zoomTo(15.2));
+
+  expect(switchFor('Buildings')).not.toHaveAccessibleDescription();
 });

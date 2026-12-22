@@ -18,6 +18,12 @@ describe('reach class contrast', () => {
     expect(contrast(solid(REACH_CLASS.oneMissing), solid(REACH_CLASS.twoPlusMissing))).toBeGreaterThanOrEqual(2);
   });
 
+  // Buildings nobody is counted in stand among painted ones, and mustn't read as an answer.
+  it('keeps the no-residents grey at least 1.4:1 from the two darker classes', () => {
+    expect(contrast(solid(SURFACE.uncounted), solid(REACH_CLASS.oneMissing))).toBeGreaterThanOrEqual(1.4);
+    expect(contrast(solid(SURFACE.uncounted), solid(REACH_CLASS.twoPlusMissing))).toBeGreaterThanOrEqual(1.4);
+  });
+
   it('keeps the selection casing at least 3:1 from the strongest class', () => {
     expect(contrast(solid(REACH_SELECTION.casing), flat(REACH_CLASS.allMet))).toBeGreaterThanOrEqual(3);
   });

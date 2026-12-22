@@ -23,6 +23,8 @@ This page holds the method, the measured results and the known failures. The [RE
 
 **One rule for "within".** A place is within T minutes when its walk is at most `T × k` metres, where `k` is the city's fitted pace. The block colours, the headline and the block card all use it.
 
+**A painted building shows its block's answer, not its own.** In 3D, zooming in swaps the blocks' columns for the real buildings, each in the colour of the block its centre stands in. The walk behind that colour starts at the block's centre, so two neighbours on either side of a block's edge can differ in colour while their real walks hardly do, and a building far from its block's centre has a slightly different walk from the one shown. The building's height is its own, and says nothing about residents. A grey building stands in no block: no residents are counted there. Buildings can also look grey for a moment as they load.
+
 ## How well it agrees with Mapbox
 
 **Read the agreement against the base rate:** how often the nearest place is within the limit at all, which is what always answering "within" would score. At 5 minutes that is 44–61% (Paris 78%), so the 90–96% agreement is real information. At 15 and 20 minutes it is 87–100%, and in the dense cities the walking times barely beat it: at 15 and 20 minutes they equal it in Paris (99.4% and 100%), and always answering "within" would itself clear the 80% bar at 15 minutes in every city. The 5-minute limit is therefore the informative one. Each payload carries its base rates beside its agreement, and the app's method note shows each time limit's agreement next to what always answering "within" would score.
