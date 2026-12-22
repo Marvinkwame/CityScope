@@ -1,3 +1,5 @@
+import { insideRing } from '../ring';
+import type { Point, Ring } from '../ring';
 import { cellCentre } from './card';
 import type { ReachFeature } from './model';
 
@@ -28,25 +30,12 @@ export interface BuildingBlocks {
   takeWaiting(centre: readonly [number, number], size: number): Array<{ id: BuildingId; block: number }>;
 }
 
-type Point = [number, number];
-type Ring = ReadonlyArray<Point>;
-
 /**
  * The side of a grid square in degrees. A block reaches about 200 m from its
  * centre, less than this in either direction in every city, so the block
  * holding a point has its centre in the point's square or one beside it.
  */
 const GRID = 0.005;
-
-function holds(ring: Ring, [x, y]: Point): boolean {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i];
-    const [xj, yj] = ring[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
 
 /** The block holding a point, found through a grid of the blocks' centres. */
 function blockFinder(features: ReadonlyArray<ReachFeature>): (point: Point) => number | null {
@@ -66,7 +55,7 @@ function blockFinder(features: ReadonlyArray<ReachFeature>): (point: Point) => n
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
         for (const block of grid.get(`${gx + dx},${gy + dy}`) ?? []) {
-          if (holds(rings[block], point)) return block;
+          if (insideRing(rings[block], point)) return block;
         }
       }
     }

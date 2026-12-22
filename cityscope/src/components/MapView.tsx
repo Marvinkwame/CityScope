@@ -17,6 +17,7 @@ import { isHydrating } from '../lib/shareState';
 import { BUILDINGS_FROM_ZOOM, BUILDING_RISE, STANDING_BUILDINGS } from '../lib/buildings3d';
 import { showsPolygon } from '../lib/drawFeatures';
 import { heatmapPoints, heatmapWeight } from '../lib/heatmapExposure';
+import { drawnHit } from '../lib/drawnHit';
 import { answerBeforeId, contextBeforeId, reachBeforeId } from '../lib/layerOrder';
 import { workAsTilesArrive } from '../lib/tileWork';
 import { createBuildingBlocks } from '../lib/reach/buildings';
@@ -24,6 +25,7 @@ import type { BuildingBlocks } from '../lib/reach/buildings';
 import { REACH_RECOLOUR } from '../lib/reach/config';
 import {
   MISSING_FROM_STATE,
+  columnHeight,
   missingCountExpression,
   paintedBuildingColourExpression,
   reachColourExpression,
@@ -32,6 +34,7 @@ import {
   reachPaint,
 } from '../lib/reach/expressions';
 import { reachLayerVisibility, reachPickLayers } from '../lib/reach/layerVisibility';
+import type { ReachPick } from '../lib/reach/layerVisibility';
 import { cellCentre, linkLines, pinPositions } from '../lib/reach/card';
 import { changedBlocks, columnsFor, missingClasses } from '../lib/reach/summary';
 import type { NeedId, ReachPayload } from '../lib/reach/model';
@@ -296,6 +299,24 @@ const BUILDINGS = { source: 'composite', sourceLayer: 'building' } as const;
  */
 const BUILDINGS_PER_BATCH = 1500;
 
+/** The feature of a layer drawn under a point, for a layer drawn at a share of its features' height. */
+function drawnFeatureAt(
+  map: mapboxgl.Map,
+  point: mapboxgl.Point,
+  { layer, scale }: ReachPick,
+): mapboxgl.GeoJSONFeature | undefined {
+  const hits = map.queryRenderedFeatures(point, { layers: [layer] });
+  if (scale === 1) return hits[0];
+  const drawn = hits.map(({ geometry, properties }) => {
+    const isBuilding = layer === REACH_BUILDINGS_LAYER_ID;
+    const base = isBuilding ? Number(properties?.min_height ?? 0) : 0;
+    const top = isBuilding ? Number(properties?.height ?? 0) : columnHeight(Number(properties?.r ?? 0));
+    return { geometry, base: base * scale, top: top * scale };
+  });
+  const front = drawnHit(drawn, (altitude) => map.unproject(point, altitude).toArray());
+  return front === null ? undefined : hits[front];
+}
+
 /** The H3 id of the reach block under a point, or null when there is none. */
 function reachCellAt(
   map: mapboxgl.Map,
@@ -308,11 +329,11 @@ function reachCellAt(
     buildingsOn: useLayerStore.getState().layers.buildings,
     zoom: map.getZoom(),
   });
-  for (const id of layers) {
-    if (!map.getLayer(id) || map.getLayoutProperty(id, 'visibility') === 'none') continue;
-    const hit = map.queryRenderedFeatures(point, { layers: [id] })[0];
+  for (const pick of layers) {
+    if (!map.getLayer(pick.layer) || map.getLayoutProperty(pick.layer, 'visibility') === 'none') continue;
+    const hit = drawnFeatureAt(map, point, pick);
     if (!hit) continue;
-    if (id === REACH_BUILDINGS_LAYER_ID) {
+    if (pick.layer === REACH_BUILDINGS_LAYER_ID) {
       // A building in no block is an answer too: nothing is behind it to select.
       const block = buildings?.blockOf(hit) ?? null;
       return block === null ? null : (payload?.features[block].properties.h ?? null);

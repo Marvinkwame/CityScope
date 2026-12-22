@@ -1,6 +1,6 @@
 import type { ExpressionSpecification } from 'mapbox-gl';
 import { REACH_CLASS, REACH_FILL_OPACITY, REACH_GROUND_TINT, REACH_SELECTION, SURFACE } from '../../theme';
-import { BUILDINGS_FROM_ZOOM } from '../buildings3d';
+import { BUILDINGS_FROM_ZOOM, betweenZooms } from '../buildings3d';
 import { REACH_EXTRUSION_M_PER_RESIDENT } from './config';
 import type { NeedId, ReachProperties } from './model';
 import { isWithin } from './summary';
@@ -86,8 +86,9 @@ export interface ReachPaint {
 /**
  * The paint that depends on the view. In 3D with Buildings on, the columns sink
  * and fade until, at the zoom where the real buildings start to rise, they are
- * the ground tint, which the flat fill then takes over. None of it is
- * data-driven, so changing it repaints without reworking a single block.
+ * the ground tint, which the flat fill then takes over. None of the paint is
+ * data-driven, so changing it reworks no block; the zoom limit does reload the
+ * blocks' tiles, but only when 3D or Buildings is switched.
  */
 export function reachPaint({ is3D, buildingsOn }: { is3D: boolean; buildingsOn: boolean }): ReachPaint {
   if (!is3D || !buildingsOn) {
@@ -113,6 +114,16 @@ export function reachPaint({ is3D, buildingsOn }: { is3D: boolean; buildingsOn: 
     columnOpacity: sinking(COLUMN_OPACITY, REACH_GROUND_TINT),
     columnMaxZoom: BUILDINGS_FROM_ZOOM,
   };
+}
+
+/** How much of their height the columns still have at a zoom, with Buildings on: the value of `columnScale`. */
+export function columnsLeft(zoom: number): number {
+  return betweenZooms(zoom, [COLUMNS_SINK_FROM_ZOOM, 1], [BUILDINGS_FROM_ZOOM, 0]);
+}
+
+/** A column's full height in metres, as `reachHeightExpression` draws it. */
+export function columnHeight(residents: number): number {
+  return residents * REACH_EXTRUSION_M_PER_RESIDENT;
 }
 
 export function reachHeightExpression(): ExpressionSpecification {
