@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { BASE } from './blocks';
 import type { ModelCity } from './blocks';
 import { NEAREST_METRES_PER_PIXEL, frameDistance, freeArea, scaleBar, viewFor } from './framing';
 import type { Lens, Rect } from './framing';
 
-function city(blocks: [x: number, z: number, height: number][]): ModelCity {
+/** A square block this far from its centre to each corner, along the axes. */
+const squareBlock = (reach: number): ModelCity['outline'] => [[reach, 0], [0, reach], [-reach, 0], [0, -reach]];
+
+function city(blocks: [x: number, z: number, height: number][], reach = 200): ModelCity {
   return {
     id: 'test',
     count: blocks.length,
     x: Float32Array.from(blocks, (b) => b[0]),
     z: Float32Array.from(blocks, (b) => b[1]),
     height: Float32Array.from(blocks, (b) => b[2]),
-    outline: [],
+    outline: squareBlock(reach),
     radius: Math.max(...blocks.map(([x, z]) => Math.hypot(x, z))),
   };
 }
@@ -73,18 +77,31 @@ describe('frameDistance', () => {
     [500, 24_000, 100],
   ]);
 
-  /** How far across its room each column's top and foot lands: 1 is the edge. */
+  // Few and small, like Sydney, so one block is a good part of the city.
+  const small = city(
+    [
+      [-900, 700, 60],
+      [900, -700, 900],
+    ],
+    400,
+  );
+
+  /** How far across its room the furthest corner of any column or of the slab under it lands: 1 is the edge. */
   function spread(cities: ModelCity[], distance: number): number {
     const sin = Math.sin(lens.tilt);
     const cos = Math.cos(lens.tilt);
     let most = 0;
     for (const c of cities) {
       for (let i = 0; i < c.count; i++) {
-        for (const y of [0, c.height[i]]) {
-          const ahead = distance - (y * sin + c.z[i] * cos);
-          const across = Math.abs(c.x[i]) / (ahead * lens.tan * lens.aspect * lens.room.x);
-          const up = Math.abs(y * cos - c.z[i] * sin) / (ahead * lens.tan * lens.room.y);
-          most = Math.max(most, across, up);
+        for (const [cornerX, cornerZ] of c.outline) {
+          for (const y of [BASE.top - BASE.depth, c.height[i]]) {
+            const x = c.x[i] + cornerX * BASE.width;
+            const z = c.z[i] + cornerZ * BASE.width;
+            const ahead = distance - (y * sin + z * cos);
+            const across = Math.abs(x) / (ahead * lens.tan * lens.aspect * lens.room.x);
+            const up = Math.abs(y * cos - z * sin) / (ahead * lens.tan * lens.room.y);
+            most = Math.max(most, across, up);
+          }
         }
       }
     }
@@ -95,11 +112,12 @@ describe('frameDistance', () => {
     ['a wide city', [wide]],
     ['a deep, tall city', [deep]],
     ['both at once', [wide, deep]],
-  ])('fits every column of %s, and no further away than it has to be', (_name, cities) => {
+    ['a small city of large blocks', [small]],
+  ])('fits all of %s, slab and all, and no further away than it has to be', (_name, cities) => {
     const most = spread(cities, frameDistance(cities, lens));
 
     expect(most).toBeLessThanOrEqual(1.000001);
-    expect(most).toBeGreaterThan(0.99);
+    expect(most).toBeGreaterThan(0.999);
   });
 });
 

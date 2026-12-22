@@ -18,6 +18,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { INK, REACH_CLASS, SURFACE } from '../../theme';
+import { BASE } from './blocks';
 import type { ModelCity } from './blocks';
 import { columnShape } from './columnShape';
 import { NEAREST_METRES_PER_PIXEL, frameDistance, viewFor } from './framing';
@@ -60,10 +61,6 @@ const MAX_PIXEL_RATIO = 2;
 
 /** Narrower than the real block, so neighbours stay apart. */
 const COLUMN_WIDTH = 0.94;
-/** Wide enough for the blocks' slabs to join into one base in the city's shape. */
-const BASE_WIDTH = 1.35;
-const BASE_TOP = -2;
-const BASE_DEPTH = 260;
 /** Where a matrix holds its upward scale. */
 const SCALE_Y = 5;
 
@@ -243,11 +240,11 @@ export function createCityScene(host: HTMLElement, { still, onView }: SceneOptio
 
   function add(half: Half, city: ModelCity): void {
     const columns = new InstancedMesh(geometryOf(city, COLUMN_WIDTH), columnMaterial, city.count);
-    const base = new InstancedMesh(geometryOf(city, BASE_WIDTH), baseMaterial, city.count);
+    const base = new InstancedMesh(geometryOf(city, BASE.width), baseMaterial, city.count);
     const place = new Matrix4();
     for (let i = 0; i < city.count; i++) {
       columns.setMatrixAt(i, place.makeScale(1, city.height[i], 1).setPosition(city.x[i], 0, city.z[i]));
-      base.setMatrixAt(i, place.makeScale(1, BASE_DEPTH, 1).setPosition(city.x[i], BASE_TOP - BASE_DEPTH, city.z[i]));
+      base.setMatrixAt(i, place.makeScale(1, BASE.depth, 1).setPosition(city.x[i], BASE.top - BASE.depth, city.z[i]));
     }
     const colours = new InstancedBufferAttribute(new Float32Array(city.count * 3), 3);
     columns.instanceColor = colours;

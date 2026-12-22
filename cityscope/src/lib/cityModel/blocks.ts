@@ -22,6 +22,9 @@ const METRES_PER_RESIDENT = 0.5;
 /** So a block with a handful of residents is still a block. */
 const LOWEST_COLUMN = 30;
 
+/** The slab the blocks stand on: each block's shape, wide enough for neighbours to join, in metres below the ground. */
+export const BASE = { width: 1.35, top: -2, depth: 260 } as const;
+
 const METRES_PER_DEGREE_NORTH = 110_570;
 const METRES_PER_DEGREE_EAST_AT_EQUATOR = 111_320;
 

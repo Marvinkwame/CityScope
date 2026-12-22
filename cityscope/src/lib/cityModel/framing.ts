@@ -1,5 +1,6 @@
 /** Where the shared camera stands, so both cities fit beside their words at one scale. */
 
+import { BASE } from './blocks';
 import type { ModelCity } from './blocks';
 
 export interface Rect {
@@ -46,19 +47,23 @@ export function viewFor(half: Rect, free: Rect): { viewport: Rect; room: { x: nu
   };
 }
 
-/** The nearest the camera can stand, looking at the cities' middles, with every column of every city in its room. */
+/** The nearest the camera can stand, looking at the cities' middles, with every city in its room, slab and all. */
 export function frameDistance(cities: readonly ModelCity[], { aspect, tan, tilt, room }: Lens): number {
   const sin = Math.sin(tilt);
   const cos = Math.cos(tilt);
   const across = tan * aspect * room.x;
   const upwards = tan * room.y;
   let distance = 0;
-  for (const { count, x, z, height } of cities) {
-    for (let i = 0; i < count; i++) {
-      for (const y of [0, height[i]]) {
-        const towards = y * sin + z[i] * cos;
-        const up = y * cos - z[i] * sin;
-        distance = Math.max(distance, towards + Math.abs(x[i]) / across, towards + Math.abs(up) / upwards);
+  for (const { count, x, z, height, outline } of cities) {
+    for (const [cornerX, cornerZ] of outline) {
+      for (let i = 0; i < count; i++) {
+        const east = Math.abs(x[i] + cornerX * BASE.width);
+        const south = z[i] + cornerZ * BASE.width;
+        for (const y of [BASE.top - BASE.depth, height[i]]) {
+          const towards = y * sin + south * cos;
+          const up = Math.abs(y * cos - south * sin);
+          distance = Math.max(distance, towards + east / across, towards + up / upwards);
+        }
       }
     }
   }
