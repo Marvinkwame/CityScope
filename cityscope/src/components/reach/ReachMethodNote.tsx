@@ -12,7 +12,7 @@ import {
 } from '../../lib/reach/copy';
 import { REACH_NEEDS } from '../../lib/reach/model';
 import type { ReachMeta } from '../../lib/reach/model';
-import { BODY, MONO } from '../../theme';
+import { BODY, MONO, QUIET_TEXT } from '../../theme';
 import SectionLabel from '../results/SectionLabel';
 
 const TEXT_SX = { fontFamily: BODY, fontSize: '0.7rem', lineHeight: 1.5, color: 'rgba(255,255,255,0.66)' } as const;
@@ -53,7 +53,7 @@ function ReachMethodNote({ meta }: { meta: ReachMeta }) {
         <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 1.25, rowGap: 0.5 }}>
           {meta.stops.map((stop) => (
             <Box key={stop} sx={{ display: 'contents' }}>
-              <Box component="dt" sx={{ ...FIGURE_SX, color: 'rgba(255,255,255,0.45)', lineHeight: 1.75 }}>
+              <Box component="dt" sx={{ ...FIGURE_SX, color: QUIET_TEXT, lineHeight: 1.75 }}>
                 {stop} min
               </Box>
               <Box component="dd" sx={{ ...TEXT_SX, m: 0 }}>

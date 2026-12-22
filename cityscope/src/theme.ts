@@ -65,6 +65,13 @@ export const REACH_SELECTION = { line: ROLE.you, casing: INK } as const;
  */
 export const REACH_WALK = { line: ROLE.answer, casing: INK } as const;
 
+/**
+ * The quietest small text may be: notes, captions and section headings. Fainter
+ * than this soon drops below the 4.5:1 that small text needs on the panels and
+ * the map cards (readableText.test.tsx measures it as drawn).
+ */
+export const QUIET_TEXT = 'rgba(255,255,255,0.55)';
+
 export const PANEL_GRADIENT = `linear-gradient(180deg, ${SURFACE.panelTop} 0%, ${SURFACE.land} 100%)`;
 
 /**

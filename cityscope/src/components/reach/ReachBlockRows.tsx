@@ -66,7 +66,7 @@ function RowContent({ row }: { row: CardRowView }) {
     <>
       <CategoryIcon category={row.iconCategory} size={14} />
       <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
-        <Typography component="span" sx={{ display: 'block', fontSize: '0.6rem', lineHeight: 1.3, color: 'rgba(255,255,255,0.62)' }}>
+        <Typography component="span" sx={{ display: 'block', fontSize: '0.6rem', lineHeight: 1.3, color: 'rgba(255,255,255,0.7)' }}>
           {row.label}
         </Typography>
         {/* Empty while the card loads; the space is kept so the row doesn't grow. */}
@@ -108,8 +108,8 @@ function ReachBlockRows({ rows }: { rows: ReadonlyArray<CardRowView> }) {
           <Box
             component="li"
             key={row.need}
-            // At 60% a dimmed row's place name and minutes stay near 4.5:1 or above on the card.
-            sx={{ position: 'relative', opacity: row.chosen ? undefined : 0.6 }}
+            // At 70% even a dimmed row's quietest text, the need's name, stays above 4.5:1 on the card.
+            sx={{ position: 'relative', opacity: row.chosen ? undefined : 0.7 }}
           >
             {place ? (
               <ButtonBase
