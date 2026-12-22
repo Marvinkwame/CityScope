@@ -1,9 +1,8 @@
 import CssBaseline from '@mui/material/CssBaseline';
 import { act, screen } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { it } from 'vitest';
 import { useReachStore } from '../../store/reachStore';
-import { READABLE, parseColour, textContrasts } from '../../test/contrast';
-import type { Rgb } from '../../test/contrast';
+import { expectReadable, parseColour } from '../../test/contrast';
 import { stubApi } from '../../test/fetchStub';
 import { REACH_PATH, cellCard, cellPath, reachPayload } from '../../test/reachFixture';
 import { renderWithProviders } from '../../test/render';
@@ -15,13 +14,6 @@ import ReachPanel from './ReachPanel';
 const SIDEBAR = parseColour(SURFACE.panelTop);
 /** The card lets a little of the map through, so its worst case is over the brightest blocks. */
 const BRIGHTEST_MAP = parseColour(REACH_CLASS.allMet);
-
-/** Every text must be readable. `including` proves that the ones this is about were measured. */
-function expectReadable(root: Element, surface: Rgb, including: readonly string[]) {
-  const texts = textContrasts(root, surface);
-  expect(texts.map((t) => t.text)).toEqual(expect.arrayContaining([...including]));
-  expect(texts.filter((t) => t.contrast < READABLE)).toEqual([]);
-}
 
 it('all the text in the Everyday reach panel is readable, with one need chosen and the method open', async () => {
   stubApi({ [REACH_PATH]: () => ({ status: 200, body: reachPayload() }) });

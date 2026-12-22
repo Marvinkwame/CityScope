@@ -130,7 +130,7 @@ function IsochroneResultsPanel() {
         ]}
       />
       {band.poiCount === 0 ? (
-        <Typography variant="caption" sx={{ color: 'text.disabled', fontStyle: 'italic' }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
           No places within {band.contour} min.
         </Typography>
       ) : (

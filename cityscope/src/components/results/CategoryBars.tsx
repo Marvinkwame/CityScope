@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { MONO } from '../../theme';
+import { MONO, QUIET_TEXT } from '../../theme';
 import BarRows from './BarRows';
 import { barLabel, toBars, type CategoryCounts } from './bars';
 import { categoryLabel, formatCount, formatShare } from './format';
@@ -37,7 +37,7 @@ function CategoryBars({
         }))}
       />
       {moreCount > 0 && (
-        <Typography sx={{ fontFamily: MONO, fontSize: '0.62rem', color: 'rgba(255,255,255,0.4)' }}>
+        <Typography sx={{ fontFamily: MONO, fontSize: '0.62rem', color: QUIET_TEXT }}>
           + {moreCount} more {moreCount === 1 ? 'category' : 'categories'}
         </Typography>
       )}

@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { MONO } from '../../theme';
+import { MONO, QUIET_TEXT } from '../../theme';
 
 export interface StatItem {
   label: string;
@@ -19,13 +19,13 @@ function StatRow({ stats }: { stats: ReadonlyArray<StatItem> }) {
           >
             {s.value}
             {s.unit ? (
-              <Box component="span" sx={{ fontSize: '0.65rem', fontWeight: 400, color: 'rgba(255,255,255,0.4)', ml: 0.5 }}>
+              <Box component="span" sx={{ fontSize: '0.65rem', fontWeight: 400, color: QUIET_TEXT, ml: 0.5 }}>
                 {s.unit}
               </Box>
             ) : null}
           </Typography>
           <Typography
-            sx={{ fontFamily: MONO, fontSize: '0.55rem', letterSpacing: '1.5px', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', mt: 0.25 }}
+            sx={{ fontFamily: MONO, fontSize: '0.55rem', letterSpacing: '1.5px', textTransform: 'uppercase', color: QUIET_TEXT, mt: 0.25 }}
           >
             {s.label}
           </Typography>

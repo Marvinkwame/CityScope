@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
-import { MONO, ROLE } from '../../theme';
+import { MONO, QUIET_TEXT, ROLE } from '../../theme';
 import { compareToCity } from './comparison';
 
 /**
@@ -30,7 +30,7 @@ function ComparisonBadge({ pct, cityAvgDensity }: { pct: number | null; cityAvgD
       <Typography component="span" sx={{ fontFamily: MONO, fontSize: '0.72rem', color: ROLE.answer }}>
         {c.delta ? `${c.arrow} ${c.delta}` : c.arrow}
       </Typography>
-      <Typography component="span" sx={{ fontFamily: MONO, fontSize: '0.72rem', color: 'rgba(255,255,255,0.45)' }}>
+      <Typography component="span" sx={{ fontFamily: MONO, fontSize: '0.72rem', color: QUIET_TEXT }}>
         {c.context}
       </Typography>
     </Box>

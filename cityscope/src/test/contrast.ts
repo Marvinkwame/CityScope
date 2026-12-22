@@ -1,9 +1,10 @@
 /** WCAG contrast, for tests that check what is drawn can be read. */
+import { expect } from 'vitest';
 
 export type Rgb = [number, number, number];
 
 /** Text smaller than about 24px needs this much contrast (WCAG 2.1 AA, 1.4.3). */
-export const READABLE = 4.5;
+const READABLE = 4.5;
 
 function parseWithAlpha(colour: string): { rgb: Rgb; alpha: number } {
   const hex = /^#([0-9a-f]{6})$/i.exec(colour);
@@ -38,6 +39,14 @@ export function contrast(a: Rgb, b: Rgb): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+const TRANSPARENT = 'rgba(0,0,0,0)';
+
+/** An element's own background. MUI's buttons set theirs through a CSS variable, which draws nothing while it is unset. */
+function backgroundOf(style: CSSStyleDeclaration): string {
+  const variable = /^var\((--[\w-]+)\)$/.exec(style.backgroundColor);
+  return (variable ? style.getPropertyValue(variable[1]).trim() : style.backgroundColor) || TRANSPARENT;
+}
+
 /** How an element is drawn: what is under its text, and what the text is drawn with. */
 interface Drawn {
   under: Rgb;
@@ -52,7 +61,7 @@ interface Drawn {
  * backgrounds between it and the surface. Leaves out text only screen readers
  * get, and disabled buttons, which WCAG doesn't ask to be readable.
  */
-export function textContrasts(root: Element, surface: Rgb): { text: string; contrast: number }[] {
+function textContrasts(root: Element, surface: Rgb): { text: string; contrast: number }[] {
   // jsdom works out styles slowly, so each element is asked once.
   const drawn = new Map<Element, Drawn>();
   const drawnAt = (element: Element): Drawn => {
@@ -60,9 +69,11 @@ export function textContrasts(root: Element, surface: Rgb): { text: string; cont
     if (known) return known;
     const style = getComputedStyle(element);
     const parent = element === root || !element.parentElement ? null : drawnAt(element.parentElement);
+    // The sidebar's sections start transparent and fade in with an animation, which jsdom never runs.
+    const fadesIn = style.getPropertyValue('animation').includes('inst-rise');
     const result: Drawn = {
-      under: drawnOver(style.backgroundColor || 'rgba(0,0,0,0)', parent?.under ?? surface),
-      opacity: (parent?.opacity ?? 1) * Number(style.opacity || 1),
+      under: drawnOver(backgroundOf(style), parent?.under ?? surface),
+      opacity: (parent?.opacity ?? 1) * (fadesIn ? 1 : Number(style.opacity || 1)),
       hidden: (parent?.hidden ?? false) || style.clip.startsWith('rect(0') || element.matches(':disabled'),
       colour: style.color,
     };
@@ -80,4 +91,11 @@ export function textContrasts(root: Element, surface: Rgb): { text: string; cont
     if (!hidden) found.push({ text, contrast: Number(contrast(drawnOver(colour, under, opacity), under).toFixed(2)) });
   }
   return found;
+}
+
+/** All the text inside `root` can be read on `surface`. `including` proves that the text a test is about was measured. */
+export function expectReadable(root: Element, surface: Rgb, including: readonly string[]) {
+  const texts = textContrasts(root, surface);
+  expect(texts.map((t) => t.text)).toEqual(expect.arrayContaining([...including]));
+  expect(texts.filter((t) => t.contrast < READABLE)).toEqual([]);
 }

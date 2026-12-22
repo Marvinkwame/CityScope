@@ -13,7 +13,7 @@ import { useTheme } from '@mui/material/styles';
 import CloseIcon from '@mui/icons-material/Close';
 import { useFeatureStore } from '../store/featureStore';
 import { LAYER_CONFIGS } from '../constants/layerConfig';
-import { MONO } from '../theme';
+import { MONO, QUIET_TEXT } from '../theme';
 import { NAV_HEIGHT } from './Navbar';
 import { useCityStore } from '../store/cityStore';
 import DistrictStatsView from './DistrictStatsView';
@@ -127,7 +127,7 @@ function FeaturePanel() {
             variant="body2"
             sx={{
               mt: 0.5,
-              color: 'rgba(255,255,255,0.45)',
+              color: QUIET_TEXT,
               fontFamily: MONO,
               fontSize: '0.78rem',
             }}
@@ -149,7 +149,7 @@ function FeaturePanel() {
                     fontWeight: 600,
                     letterSpacing: '2px',
                     textTransform: 'uppercase',
-                    color: 'rgba(255,255,255,0.25)',
+                    color: QUIET_TEXT,
                     whiteSpace: 'nowrap',
                   }}
                 >

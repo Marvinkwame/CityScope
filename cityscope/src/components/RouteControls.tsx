@@ -13,7 +13,7 @@ import { useIsochroneStore } from '../store/isochroneStore';
 import type { TravelProfile } from '../store/isochroneStore';
 import { useDrawStore } from '../store/drawStore';
 import { alpha, darken } from '@mui/material/styles';
-import { INK, MONO, ROLE } from '../theme';
+import { INK, MONO, QUIET_TEXT, ROLE } from '../theme';
 import RouteResultsPanel from './RouteResultsPanel';
 import { clearReach } from '../lib/viewExclusivity';
 
@@ -118,7 +118,7 @@ function RouteControls() {
                 fontWeight: 500,
                 letterSpacing: '1.5px',
                 textTransform: 'uppercase',
-                color: 'rgba(255,255,255,0.42)',
+                color: QUIET_TEXT,
                 mb: 0.5,
                 display: 'block',
               }}
@@ -149,7 +149,7 @@ function RouteControls() {
             <Typography
               variant="caption"
               sx={{
-                color: origin ? ROLE.you : 'text.disabled',
+                color: origin ? ROLE.you : 'text.secondary',
                 fontStyle: origin ? 'normal' : 'italic',
               }}
             >
@@ -158,7 +158,7 @@ function RouteControls() {
             <Typography
               variant="caption"
               sx={{
-                color: destination ? ROLE.you : 'text.disabled',
+                color: destination ? ROLE.you : 'text.secondary',
                 fontStyle: destination ? 'normal' : 'italic',
               }}
             >

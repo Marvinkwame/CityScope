@@ -14,7 +14,7 @@ import type { TravelProfile } from '../store/isochroneStore';
 import { useRouteStore } from '../store/routeStore';
 import { useDrawStore } from '../store/drawStore';
 import { alpha, darken } from '@mui/material/styles';
-import { AMBER, CYAN, INK, MONO } from '../theme';
+import { AMBER, CYAN, INK, MONO, QUIET_TEXT } from '../theme';
 import IsochroneResultsPanel from './IsochroneResultsPanel';
 import { clearReach } from '../lib/viewExclusivity';
 
@@ -88,7 +88,7 @@ function IsochroneControls() {
                 fontWeight: 500,
                 letterSpacing: '1.5px',
                 textTransform: 'uppercase',
-                color: 'rgba(255,255,255,0.42)',
+                color: QUIET_TEXT,
                 mb: 0.5,
                 display: 'block',
               }}
@@ -123,7 +123,7 @@ function IsochroneControls() {
                 fontWeight: 500,
                 letterSpacing: '1.5px',
                 textTransform: 'uppercase',
-                color: 'rgba(255,255,255,0.42)',
+                color: QUIET_TEXT,
                 mb: 0.5,
                 display: 'block',
               }}
