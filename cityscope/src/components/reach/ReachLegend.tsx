@@ -5,16 +5,12 @@ import { legendNote } from '../../lib/reach/copy';
 import { reachLegend } from '../../lib/reach/expressions';
 import { QUIET_TEXT, REACH_FILL_OPACITY, SURFACE } from '../../theme';
 import SectionLabel from '../results/SectionLabel';
-
-/** A flat-topped hexagon, the shape of a block on the map. */
-const HEXAGON = '4,0.5 12,0.5 15.5,7 12,13.5 4,13.5 0.5,7';
+import BlockSwatch from './BlockSwatch';
 
 function Entry({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Box component="li" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-      <svg width={16} height={14} viewBox="0 0 16 14" aria-hidden focusable="false">
-        {children}
-      </svg>
+      {children}
       <Typography sx={{ fontSize: '0.74rem', color: 'rgba(255,255,255,0.78)' }}>{label}</Typography>
     </Box>
   );
@@ -56,14 +52,15 @@ function ReachLegend({ needCount, is3D, buildingsOn }: ReachLegendProps) {
       >
         {reachLegend(needCount).map(({ cls, label, colour }) => (
           <Entry key={cls} label={label}>
-            {/* A faint edge, so the darkest class still shows its shape. */}
-            <polygon points={HEXAGON} fill={colour} fillOpacity={REACH_FILL_OPACITY} stroke="rgba(255,255,255,0.14)" />
+            <BlockSwatch colour={colour} opacity={REACH_FILL_OPACITY} />
           </Entry>
         ))}
         {is3D && buildingsOn && (
           // Square, as it is only ever a building and never a block.
           <Entry label="No residents counted">
-            <rect x={3} y={2} width={10} height={10} fill={SURFACE.uncounted} />
+            <svg width={16} height={14} viewBox="0 0 16 14" aria-hidden focusable="false">
+              <rect x={3} y={2} width={10} height={10} fill={SURFACE.uncounted} />
+            </svg>
           </Entry>
         )}
       </Box>

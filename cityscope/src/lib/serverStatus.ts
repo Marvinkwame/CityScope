@@ -5,6 +5,9 @@
  */
 export type ServerStatus = 'waking' | 'error' | 'ready';
 
+export const WAKING_WORDS =
+  'Waking up the analysis server. Free hosting sleeps when idle, so this can take up to 30 s.';
+
 export function serverStatus(
   cities: { hasData: boolean; isError: boolean },
   mapReady: boolean,
