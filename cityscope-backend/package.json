@@ -22,6 +22,7 @@
     "reach:publish": "tsx src/scripts/publish-reach.ts",
     "reach:compare": "tsx src/scripts/compare-reach.ts",
     "reach:check-gp": "tsx src/scripts/check-gp-coverage.ts",
+    "hours:build": "tsx src/scripts/build-hours.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:db": "vitest run --config vitest.db.config.ts"

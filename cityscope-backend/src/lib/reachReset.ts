@@ -6,7 +6,8 @@
  * describe places that no longer exist: a block card would name the wrong
  * place, or none. The seed scripts therefore delete them in the same
  * transaction as the reload, and the city answers 404 until reach:build,
- * reach:calibrate and reach:publish have run again.
+ * reach:calibrate and reach:publish have run again. The opening hours belong to
+ * the payload and go with it, until hours:build has run again too.
  */
 
 /** The part of a pg client this needs: pg.Client and PoolClient both fit. */
@@ -34,7 +35,7 @@ export async function clearStaleReach(db: SqlRunner, cityId: string): Promise<bo
 export function staleReachNotice(cityId: string): string {
   return (
     `Cleared ${cityId}'s reach data (cells, nearest places, calibration and payload): place ids changed. ` +
-    `Run reach:build, reach:calibrate and reach:publish for ${cityId} again` +
+    `Run reach:build, reach:calibrate, reach:publish and hours:build for ${cityId} again` +
     (cityId === 'london' ? ', with reach:check-gp before the publish.' : '.')
   );
 }

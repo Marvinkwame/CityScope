@@ -24,10 +24,12 @@ async function probeExists(): Promise<boolean> {
   return result.rowCount === 1;
 }
 
-// globalSetup runs the files in name order and stops the run on any error, so 005's
+// globalSetup runs the files in name order and stops the run on any error, so 006's
 // state means every migration ran. It runs them all twice; setup succeeding is the
 // proof that the second run works too.
-it('has every migration applied, through 005', async () => {
+it('has every migration applied, through 006', async () => {
+  const hours = await db.query("SELECT to_regclass('public.reach_hours') IS NOT NULL AS present");
+  expect(hours.rows).toEqual([{ present: true }]);
   const walk = await db.query(`SELECT udt_name FROM information_schema.columns
     WHERE table_name = 'reach_nearest' AND column_name = 'walk'`);
   expect(walk.rows).toEqual([{ udt_name: 'geometry' }]);
