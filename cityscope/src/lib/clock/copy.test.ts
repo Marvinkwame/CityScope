@@ -3,6 +3,7 @@ import { REACH_CLASS } from '../../theme';
 import {
   CLOCK_KEY,
   atMostLine,
+  blockHoursWords,
   closedUntil,
   coveredLine,
   listedOnLine,
@@ -80,6 +81,40 @@ describe('the figures in words', () => {
   it('gives the share of listed shops that are open', () => {
     expect(openShareLine(0.01)).toBe('Of the supermarkets that list their hours, 1% are open at this time.');
     expect(openShareLine(0)).toBe('Of the supermarkets that list their hours, 0% are open at this time.');
+  });
+});
+
+describe('blockHoursWords', () => {
+  /** A week of half hours, open over these [day, from, to] stretches, in hours. */
+  function week(...stretches: [day: number, from: number, to: number][]): Uint8Array {
+    const open = new Uint8Array(336);
+    for (const [day, from, to] of stretches) open.fill(1, day * 48 + from * 2, day * 48 + to * 2);
+    return open;
+  }
+  const inWeek = (...stretches: [number, number, number][]) => blockHoursWords(week(...stretches), 0, 336);
+  const start = 'When this block has an open one within reach: ';
+
+  it('says days that follow each other with the same hours together', () => {
+    const weekdays = [0, 1, 2, 3, 4].map((day): [number, number, number] => [day, 7.5, 22]);
+    expect(inWeek(...weekdays, [5, 7.5, 22], [6, 8, 22])).toBe(`${start}Monday to Saturday, 7:30 to 22:00; Sunday, 8:00 to 22:00`);
+    expect(inWeek(...weekdays, [5, 8, 20], [6, 8, 20])).toBe(`${start}Monday to Friday, 7:30 to 22:00; Saturday and Sunday, 8:00 to 20:00`);
+  });
+
+  it('says days with none, and several stretches in a day', () => {
+    expect(inWeek([0, 8, 12], [0, 14, 24])).toBe(
+      `${start}Monday, 8:00 to 12:00 and 14:00 to midnight; Tuesday to Sunday, none known`,
+    );
+  });
+
+  it('says so when every day is the same', () => {
+    expect(blockHoursWords(new Uint8Array(336).fill(1), 0, 336)).toBe(`${start}every day, all day`);
+    expect(inWeek()).toBe(`${start}every day, none known`);
+  });
+
+  it('says only the day shown', () => {
+    const open = week([1, 7, 21], [6, 10, 16]);
+    expect(blockHoursWords(open, 6 * 48, 7 * 48)).toBe(`${start}Sunday, 10:00 to 16:00`);
+    expect(blockHoursWords(open, 0, 48)).toBe(`${start}Monday, none known`);
   });
 });
 
