@@ -443,6 +443,7 @@ function Message({ clock, onRetry }: { clock: Clock; onRetry: () => void }) {
  */
 function ClockBar() {
   const clock = useClock();
+  const openings = useClockStore((s) => s.openings);
   const sidebarOpen = useUIStore((s) => s.sidebarOpen);
   const bar = useRef<HTMLElement>(null);
   if (clock.availability === 'off') return null;
@@ -477,7 +478,7 @@ function ClockBar() {
         sx={{ ...PANEL_SX, position: 'relative', outline: 'none', maxWidth: '100%', width: ready ? 'auto' : 'fit-content' }}
       >
         {ready ? (
-          <ReadyBar hours={hours} payload={payload} minutes={minutes} />
+          <ReadyBar key={openings} hours={hours} payload={payload} minutes={minutes} />
         ) : (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.75, py: 1 }}>
             <Message

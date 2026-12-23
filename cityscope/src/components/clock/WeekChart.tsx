@@ -97,15 +97,14 @@ export function WeekChart({ shares, from, to, height, slot, blockHours, onPrevie
   );
 
   const preview = (next: number) => {
-    if (next === slot) return;
     onPreview(next);
     clearTimeout(timer.current);
     timer.current = setTimeout(settle, SETTLE_MS);
   };
 
-  const follow = (event: PointerEvent<HTMLDivElement>) => {
+  const slotUnder = (event: PointerEvent<HTMLDivElement>): number => {
     const { left, width } = event.currentTarget.getBoundingClientRect();
-    preview(slotAt(event.clientX - left, width, from, to));
+    return slotAt(event.clientX - left, width, from, to);
   };
 
   const letGo = () => {
@@ -138,10 +137,13 @@ export function WeekChart({ shares, from, to, height, slot, blockHours, onPrevie
           if (event.button !== 0) return;
           event.currentTarget.setPointerCapture(event.pointerId);
           dragging.current = true;
-          follow(event);
+          // Even at the time already shown: grabbing the handle stops a day that is playing.
+          preview(slotUnder(event));
         }}
         onPointerMove={(event) => {
-          if (dragging.current) follow(event);
+          if (!dragging.current) return;
+          const next = slotUnder(event);
+          if (next !== slot) preview(next);
         }}
         onPointerUp={letGo}
         onPointerCancel={letGo}

@@ -1,5 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import type { Map as MapboxMap } from 'mapbox-gl';
+import { applyShareState } from '../../lib/shareState';
+import type { ShareState } from '../../lib/shareCodec';
 import { useCityStore } from '../../store/cityStore';
 import type { City } from '../../store/cityStore';
 import { useClockStore } from '../../store/clockStore';
@@ -18,6 +21,16 @@ const SUN_14 = 316;
 
 const LONDON: City = {
   id: 'london', name: 'London', country: 'UK', centerLng: -0.1, centerLat: 51.5, defaultZoom: 11, bounds: null,
+};
+
+/** A shared link, or the welcome example: Berlin on a Sunday at 14:00. */
+const SUNDAY_LINK: ShareState = {
+  v: 1,
+  city: 'berlin',
+  view: { lng: 13.4, lat: 52.5, zoom: 10, bearing: 0, pitch: 0 },
+  layers: { roads: false, buildings: true, districts: false, heatmap: false },
+  is3D: false,
+  clock: { s: SUN_14, t: 15 },
 };
 
 const clock = () => useClockStore.getState();
@@ -167,6 +180,31 @@ describe('moving through the week', () => {
     fireEvent.click(button('Stop'));
     act(() => vi.advanceTimersByTime(5000));
     expect(clock().slot).toBe(SUN_14);
+  });
+
+  it('stops playing when its handle is grabbed, even without moving it', async () => {
+    await openBar(SUN_14);
+    const el = measureChart();
+    vi.useFakeTimers();
+    fireEvent.click(button('Next 24 hours'));
+
+    fireEvent.pointerDown(el, { button: 0, clientX: SUN_14 + 0.5, pointerId: 1 });
+    act(() => vi.advanceTimersByTime(5000));
+    expect(clock().slot).toBe(SUN_14);
+    expect(button('Next 24 hours')).toBeInTheDocument();
+  });
+
+  it('stops playing when a link or an example gives another time', async () => {
+    await openBar(TUE_14);
+    vi.useFakeTimers();
+    fireEvent.click(button('Next 24 hours'));
+
+    act(() => {
+      applyShareState(SUNDAY_LINK, { jumpTo() {} } as unknown as MapboxMap, []);
+    });
+    act(() => vi.advanceTimersByTime(5000));
+    expect(clock()).toMatchObject({ slot: SUN_14, mapSlot: SUN_14 });
+    expect(button('Next 24 hours')).toBeInTheDocument();
   });
 });
 
