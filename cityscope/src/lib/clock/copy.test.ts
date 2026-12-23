@@ -66,8 +66,9 @@ describe('the figures in words', () => {
     expect(atMostLine(1, 1)).toBeNull();
   });
 
-  it('tells a screen reader the time and the figure', () => {
-    expect(sliderWords(316, 0.13)).toBe('Sunday 14:00, at least 13%');
+  it('tells a screen reader the time and the figure, with how high it could be unless that reads the same', () => {
+    expect(sliderWords(316, 0.13, 0.47)).toBe('Sunday 14:00, at least 13%, at most 47%');
+    expect(sliderWords(316, 0.131, 0.129)).toBe('Sunday 14:00, at least 13%');
   });
 
   it('says why a city has no answer', () => {

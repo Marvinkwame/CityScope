@@ -131,7 +131,7 @@ export function WeekChart({ shares, from, to, height, slot, blockHours, onPrevie
         aria-valuemin={0}
         aria-valuemax={SLOTS - 1}
         aria-valuenow={slot}
-        aria-valuetext={sliderWords(slot, shares.low[slot])}
+        aria-valuetext={sliderWords(slot, shares.low[slot], shares.high[slot])}
         onKeyDown={onKeyDown}
         onPointerDown={(event) => {
           if (event.button !== 0) return;

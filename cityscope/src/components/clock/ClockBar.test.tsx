@@ -87,6 +87,20 @@ describe('the figure', () => {
     expect(figure()).toContain('At least75%');
     expect(figure()).not.toContain('At most');
   });
+
+  it('is read out as it changes, but not over the chart, which says it itself', async () => {
+    const { user } = await openBar(SUN_14, { minutes: 10 });
+    const live = () => bar().querySelector('[aria-live]')?.getAttribute('aria-live');
+    expect(live()).toBe('polite');
+
+    act(() => chart().focus());
+    expect(live()).toBe('off');
+    expect(chart()).toHaveAttribute('aria-valuetext', 'Sunday 14:00, at least 0%, at most 75%');
+
+    await user.tab({ shift: true });
+    expect(button('Close open supermarkets')).toHaveFocus();
+    expect(live()).toBe('polite');
+  });
 });
 
 describe('moving through the week', () => {

@@ -72,9 +72,10 @@ export function noneOpenLine(
   return `No supermarket within ${minutes} minutes, at any hour`;
 }
 
-/** The chart's value for a screen reader. */
-export function sliderWords(slot: number, low: number): string {
-  return `${slotWords(slot, 'long')}, at least ${percent(low)}`;
+/** The chart's value for a screen reader. The figure keeps quiet meanwhile, so this says how high it could be too. */
+export function sliderWords(slot: number, low: number, high: number): string {
+  const atMost = percent(low) === percent(high) ? '' : `, at most ${percent(high)}`;
+  return `${slotWords(slot, 'long')}, at least ${percent(low)}${atMost}`;
 }
 
 export function tooFewLine({ cityName, listedShare }: Pick<HoursMeta, 'cityName' | 'listedShare'>): string {

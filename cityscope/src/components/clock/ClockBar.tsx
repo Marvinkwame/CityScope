@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -100,7 +100,7 @@ const closeBar = <CloseButton label="Close open supermarkets" onClick={close} />
 /** The answer: the share known to be able to shop now, and how much higher it could be. */
 function Figure({ low, high, minutes, short, quiet }: { low: number; high: number; minutes: number; short: boolean; quiet: boolean }) {
   const line = atMostLine(low, high);
-  // Announced as it changes, but not at every step while a day plays.
+  // Announced as it changes, unless the chart says the same or a day is playing.
   const live = quiet ? 'off' : 'polite';
 
   if (short) {
@@ -227,6 +227,7 @@ function ReadyBar({ hours, payload, minutes }: ReadyProps) {
   const selectedCell = useReachStore((s) => s.selectedCell);
   const phone = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'));
   const chart = useRef<HTMLDivElement>(null);
+  const [onChart, setOnChart] = useState(false);
 
   // It opens at the city's own time, before anything is painted.
   useLayoutEffect(() => {
@@ -262,7 +263,7 @@ function ReadyBar({ hours, payload, minutes }: ReadyProps) {
     useReachStore.getState().selectCell(null);
   };
 
-  const figure = <Figure low={low} high={high} minutes={minutes} short={short} quiet={playing} />;
+  const figure = <Figure low={low} high={high} minutes={minutes} short={short} quiet={playing || onChart} />;
 
   let top: ReactNode = figure;
   if (view && short) {
@@ -385,7 +386,7 @@ function ReadyBar({ hours, payload, minutes }: ReadyProps) {
           </Box>
         )}
 
-        <Box sx={{ mt: 0.75 }}>
+        <Box onFocus={() => setOnChart(true)} onBlur={() => setOnChart(false)} sx={{ mt: 0.75 }}>
           <WeekChart
             ref={chart}
             shares={shares}
