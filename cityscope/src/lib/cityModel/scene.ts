@@ -172,7 +172,8 @@ export function createCityScene(host: HTMLElement, { still, onView }: SceneOptio
       renderer.setScissor(half.x, height - half.y - half.height, half.width, half.height);
       if (halves[i].model && width > 0) renderer.render(halves[i].scene, camera);
     });
-    onView({ metresPerPixel: (2 * distance * LENS_TAN) / viewportHeight, moved });
+    // Until a city has been framed there is no scale to speak of.
+    if (models().length > 0) onView({ metresPerPixel: (2 * distance * LENS_TAN) / viewportHeight, moved });
   }
 
   /** Moves whatever is moving, and says whether anything still is. */
