@@ -7,7 +7,7 @@ import { useIsochroneStore } from '../store/isochroneStore';
 import { useLayerStore } from '../store/layerStore';
 import { useReachStore } from '../store/reachStore';
 import { useRouteStore } from '../store/routeStore';
-import { clearForReach, clearReach } from './viewExclusivity';
+import { clearForBlockView, clearBlockViews } from './viewExclusivity';
 
 const FEATURE: SelectedFeature = {
   type: 'buildings',
@@ -28,7 +28,7 @@ describe('viewExclusivity', () => {
     useReachStore.setState({ enabled: false });
   });
 
-  it('clearForReach turns off the heatmap and every tool', () => {
+  it('clearForBlockView turns off the heatmap and every tool', () => {
     useIsochroneStore.setState({ enabled: true });
     useRouteStore.setState({ enabled: true });
     useDrawStore.setState({ enabled: true });
@@ -36,7 +36,7 @@ describe('viewExclusivity', () => {
     useHeatmapStore.setState({ clickOrigin: { lng: 1, lat: 2 } });
     useFeatureStore.setState({ selectedFeature: FEATURE });
 
-    clearForReach();
+    clearForBlockView();
 
     expect(useIsochroneStore.getState().enabled).toBe(false);
     expect(useRouteStore.getState().enabled).toBe(false);
@@ -46,9 +46,9 @@ describe('viewExclusivity', () => {
     expect(useFeatureStore.getState().selectedFeature).toBeNull();
   });
 
-  it('clearForReach leaves the other layers as they were', () => {
+  it('clearForBlockView leaves the other layers as they were', () => {
     useLayerStore.setState({ layers: { roads: false, buildings: true, districts: true, heatmap: true } });
-    clearForReach();
+    clearForBlockView();
     expect(useLayerStore.getState().layers).toEqual({
       roads: false,
       buildings: true,
@@ -57,12 +57,12 @@ describe('viewExclusivity', () => {
     });
   });
 
-  it('clearReach turns reach off and leaves the heatmap alone', () => {
+  it('clearBlockViews turns reach off and leaves the heatmap alone', () => {
     useReachStore.setState({ enabled: true });
     useLayerStore.setState({ layers: { roads: true, buildings: true, districts: false, heatmap: true } });
     useHeatmapStore.setState({ clickOrigin: { lng: 1, lat: 2 } });
 
-    clearReach();
+    clearBlockViews();
 
     expect(useReachStore.getState().enabled).toBe(false);
     expect(useLayerStore.getState().layers.heatmap).toBe(true);

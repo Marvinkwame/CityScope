@@ -10,7 +10,7 @@ import { useFeatureStore } from '../store/featureStore';
 import { useHeatmapStore } from '../store/heatmapStore';
 import { useGeoSearchStore } from '../store/geoSearchStore';
 import { useReachStore } from '../store/reachStore';
-import { clearReach } from './viewExclusivity';
+import { clearBlockViews } from './viewExclusivity';
 import { effectiveReach, type ShareState } from './shareCodec';
 
 // Module-level flag so MapView can suppress its city-change reset/flyTo while we hydrate.
@@ -68,7 +68,7 @@ export function applyShareState(state: ShareState, map: MapboxMap, cities: City[
   useIsochroneStore.getState().setEnabled(false);
   useRouteStore.getState().setEnabled(false);
   useDrawStore.getState().setEnabled(false);
-  clearReach();
+  clearBlockViews();
 
   const t = state.tool;
   if (t?.kind === 'isochrone') {

@@ -29,7 +29,7 @@ import { BUILDINGS_FROM_ZOOM, buildingsHint } from '../lib/buildings3d';
 import { formatLat, formatLng } from '../lib/coordinates';
 import { switchCaption } from '../lib/reach/copy';
 import { NAV_HEIGHT } from './Navbar';
-import { clearForReach, clearReach } from '../lib/viewExclusivity';
+import { clearForBlockView, clearBlockViews } from '../lib/viewExclusivity';
 
 const SIDEBAR_WIDTH = 296;
 /** Width of the edge handle that rides the panel's right edge. */
@@ -154,7 +154,7 @@ function Sidebar() {
                     busy={id === 'heatmap' && poisFetching}
                     caption={id === 'buildings' ? buildingsCaption : null}
                     onChange={(next) => {
-                      if (id === 'heatmap' && next) clearReach();
+                      if (id === 'heatmap' && next) clearBlockViews();
                       toggleLayer(id);
                     }}
                   />
@@ -373,7 +373,7 @@ function ReachLayerRow() {
         caption={caption}
         onChange={(next) => {
           if (next) {
-            clearForReach();
+            clearForBlockView();
             setEnabled(true);
           } else {
             setEnabled(false);
