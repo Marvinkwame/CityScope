@@ -20,6 +20,9 @@ export function cityReachQuery(cityId: string) {
     staleTime: Infinity,
     retry: shouldRetry,
     structuralSharing: false,
+    // Offline, TanStack would pause and say nothing. This way it fails, says so, and is fetched again once back online.
+    networkMode: 'always',
+    refetchOnReconnect: true,
   });
 }
 
