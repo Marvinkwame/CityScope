@@ -17,7 +17,6 @@
 // loads the street graph and runs the searches, printing their statistics. A real run announces its
 // target, then replaces the city's reach rows in one transaction.
 
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cellToBoundary, cellToLatLng } from 'h3-js';
@@ -32,16 +31,13 @@ import { parseBuildArgs } from '../lib/buildReachArgs.js';
 import { readGhslWindow } from '../lib/ghsl.js';
 import { joinBlocks, joinStats, nearestByStreet, PARK_ENTRY_SPACING_METRES } from '../lib/networkNearest.js';
 import type { BlockInput, JoinStats, NeedStats, NetworkRow, PlaceInput } from '../lib/networkNearest.js';
-import { NodeIndex } from '../lib/nodeIndex.js';
 import { NEEDS, NONE_FOUND_METRES, PARK_MIN_AREA_M2 } from '../lib/needs.js';
 import type { Need } from '../lib/needs.js';
 import { placeCountQuery } from '../lib/needPlaces.js';
 import { addPixelsToCells, cellsForOutline, keptCells, tilesForBox } from '../lib/population.js';
 import type { Box } from '../lib/population.js';
-import { buildStreetGraph } from '../lib/streetGraph.js';
-import type { StreetGraph } from '../lib/streetGraph.js';
-import { parseStreetsFile } from '../lib/streets.js';
-import { MAX_AREA_OUTLINE_NODES, areaCrossings, withCrossings } from '../lib/walkableAreas.js';
+import { loadStreetNetwork } from '../lib/streetNetwork.js';
+import type { StreetNetwork } from '../lib/streetNetwork.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_GHSL_DIR = path.resolve(__dirname, '../../data/ghsl');
@@ -217,11 +213,6 @@ const PARK_ENTRIES_SQL = `
   ORDER BY k.id, d.path
 `;
 
-interface Network {
-  graph: StreetGraph;
-  index: NodeIndex;
-}
-
 interface NetworkNeed {
   need: Need;
   kind: 'poi' | 'park';
@@ -230,37 +221,6 @@ interface NetworkNeed {
 }
 
 const count = (n: number): string => n.toLocaleString('en-GB');
-
-/** Reads the city's street file and builds the graph and index, before any transaction. */
-async function loadNetwork(cityId: string): Promise<Network> {
-  const startedAt = performance.now();
-  const file = path.resolve(__dirname, `../../data/streets-${cityId}.json`);
-  let text: string;
-  try {
-    text = await readFile(file, 'utf8');
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
-      console.error(`No street network for ${cityId}. Run npm run fetch:streets -- ${cityId} first`);
-      process.exit(1);
-    }
-    throw err;
-  }
-  const streets = parseStreetsFile(text);
-  const crossingsStartedAt = performance.now();
-  const { pairs, areas, skipped } = areaCrossings(streets);
-  console.log(
-    `Walkable areas: ${count(areas)} (${count(pairs.length)} crossings added, ` +
-      `${count(skipped)} skipped as over ${count(MAX_AREA_OUTLINE_NODES)} outline nodes) (${seconds(crossingsStartedAt)})`,
-  );
-  const graph = buildStreetGraph(withCrossings(streets, pairs));
-  const index = new NodeIndex(graph);
-  const share = ((graph.nodeCount / graph.fileNodeCount) * 100).toFixed(1);
-  console.log(
-    `Street graph: ${count(graph.nodeCount)} of ${count(graph.fileNodeCount)} nodes kept ` +
-      `(${share}%, largest connected part) (${seconds(startedAt)})`,
-  );
-  return { graph, index };
-}
 
 async function readPlaces(client: PoolClient, cityId: string, need: Need): Promise<PlaceInput[]> {
   const { rows } =
@@ -287,7 +247,7 @@ async function measureNetwork(
   client: PoolClient,
   cityId: string,
   blocks: readonly BlockInput[],
-  network: Network,
+  network: StreetNetwork,
 ): Promise<NetworkNeed[]> {
   const { joins, far } = joinBlocks(network.index, blocks);
   console.log(`Block joins to the network: ${describeJoins(joinStats(joins.map((j) => j.metres)))}`);
@@ -344,7 +304,7 @@ async function reportWalkStorage(client: PoolClient, cityId: string): Promise<vo
   console.log(`Walk storage: ${(Number(rows[0]?.bytes ?? 0) / (1024 * 1024)).toFixed(1)} MB`);
 }
 
-async function writeNetworkNeeds(client: PoolClient, cityId: string, network: Network): Promise<void> {
+async function writeNetworkNeeds(client: PoolClient, cityId: string, network: StreetNetwork): Promise<void> {
   const { rows } = await client.query<{ h3: string; lng: number; lat: number }>(
     'SELECT h3, ST_X(centre) AS lng, ST_Y(centre) AS lat FROM reach_cells WHERE city_id = $1 ORDER BY h3',
     [cityId],
@@ -358,7 +318,7 @@ async function writeCity(
   client: PoolClient,
   cityId: string,
   kept: ReadonlyMap<string, number>,
-  network: Network | null,
+  network: StreetNetwork | null,
 ): Promise<void> {
   const cells = [...kept];
   const startedAt = performance.now();
@@ -451,7 +411,7 @@ async function main(): Promise<void> {
   }
 
   // The graph is built before any connection or transaction is opened.
-  const network = options.method === 'network' ? await loadNetwork(city.id) : null;
+  const network = options.method === 'network' ? await loadStreetNetwork(city.id) : null;
 
   const client = await pool.connect();
   try {
