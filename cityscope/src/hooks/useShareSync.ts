@@ -36,7 +36,8 @@ export function useShareSync(): void {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         const encoded = encodeState(collectShareState(map));
-        history.replaceState(null, '', `${SHARE_HASH_PREFIX}${encoded}`);
+        // The note useCompareHistory leaves on its step stays.
+        history.replaceState(history.state, '', `${SHARE_HASH_PREFIX}${encoded}`);
       }, 400);
     };
     const unsubs = [
