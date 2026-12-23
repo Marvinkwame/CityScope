@@ -1,6 +1,7 @@
 import type SvgIcon from '@mui/material/SvgIcon';
 import DirectionsWalkIcon from '@mui/icons-material/DirectionsWalk';
 import HexagonOutlinedIcon from '@mui/icons-material/HexagonOutlined';
+import LocationCityIcon from '@mui/icons-material/LocationCity';
 import PentagonIcon from '@mui/icons-material/Pentagon';
 import type { ShareState } from './shareCodec';
 
@@ -19,7 +20,8 @@ export interface Example {
  * Shoreditch polygon was checked against production data: 244 POIs in
  * 0.61 km², led by restaurants, cafes, bars and pubs. The Tokyo reach
  * example was chosen on a figure of 81% within 15 minutes of all six needs
- * (range 80–89%, measured 2026-11-06).
+ * (range 80–89%, measured 2026-11-06). Paris and London differ most at 10
+ * minutes: 95% against 33% (measured 2026-12-22).
  */
 export const EXAMPLES: ReadonlyArray<Example> = [
   {
@@ -79,6 +81,20 @@ export const EXAMPLES: ReadonlyArray<Example> = [
       layers: { roads: true, buildings: true, districts: false, heatmap: false },
       is3D: true,
       reach: { t: 15, n: ['sm', 'ph', 'dr', 'sc', 'pk', 'st'] },
+    },
+  },
+  {
+    id: 'paris-london',
+    title: 'Paris and London, side by side',
+    kicker: 'Two cities · everyday reach',
+    icon: LocationCityIcon,
+    state: {
+      v: 1,
+      city: 'paris',
+      view: { lng: 2.3522, lat: 48.8566, zoom: 12, bearing: 0, pitch: 0 },
+      layers: { roads: true, buildings: true, districts: false, heatmap: false },
+      is3D: false,
+      compare: { a: 'paris', b: 'london', t: 10, n: ['sm', 'ph', 'dr', 'sc', 'pk', 'st'] },
     },
   },
 ];

@@ -5,6 +5,7 @@ Everyday reach asks how close the people of a city live to six everyday needs: a
 This page holds the method, the measured results and the known failures. The [README](../README.md) has the short version.
 
 - [How a walk is measured](#how-a-walk-is-measured)
+- [Two cities side by side](#two-cities-side-by-side)
 - [How well it agrees with Mapbox](#how-well-it-agrees-with-mapbox)
 - [Where it breaks](#where-it-breaks)
 - [Building the data](#building-the-data)
@@ -24,6 +25,17 @@ This page holds the method, the measured results and the known failures. The [RE
 **One rule for "within".** A place is within T minutes when its walk is at most `T × k` metres, where `k` is the city's fitted pace. The block colours, the headline and the block card all use it.
 
 **A painted building shows its block's answer, not its own.** In 3D, zooming in swaps the blocks' columns for the real buildings, each in the colour of the block its centre stands in. The walk behind that colour starts at the block's centre, so two neighbours on either side of a block's edge can differ in colour while their real walks hardly do, and a building far from its block's centre has a slightly different walk from the one shown. The building's height is its own, and says nothing about residents. A grey building stands in no block: no residents are counted there. Buildings can also look grey for a moment as they load.
+
+## Two cities side by side
+
+"Compare with another city" draws two cities as 3D models with Three.js, from the same payloads and the same "within" rule as the map, so each city's figure is the one its own map panel shows.
+
+- **What is drawn.** One hexagonal column per populated block, in the map's three shades. A column stands half a metre tall for each resident, and never less than 30 m; that is five times the map's columns, because a whole city is seen from much further away. There is no terrain and there are no rivers: a gap is where no residents are counted.
+- **One scale.** Both halves share one camera, so turning or zooming one does the same to the other, and one scale bar holds for both.
+- **One shape per city.** Every block takes the shape of the block in the middle of its city, so a whole city is drawn as one shape repeated. In London, New York and Tokyo that puts a corner at most 2.1 m out, on blocks about 400 m across.
+- **One question.** Both halves use the same needs and the same time limit, chosen from the limits both cities offer.
+
+**It is not a ranking.** London's figure covers all 33 boroughs, out to the green belt, while Paris's stops at its 20 arrondissements and leaves out its suburbs. Each figure sits beside what it covers for that reason, and OpenStreetMap is more complete in some cities than in others.
 
 ## How well it agrees with Mapbox
 

@@ -1,5 +1,5 @@
 import { NEED_IDS, REACH_NEEDS } from '../lib/reach/model';
-import type { CellCard, NeedId, ReachFeature, ReachPayload, ReachProperties } from '../lib/reach/model';
+import type { CellCard, NeedId, ReachFeature, ReachMinutes, ReachPayload, ReachProperties } from '../lib/reach/model';
 
 /** Metres walked in a minute. */
 export const FIXTURE_K = 80;
@@ -37,23 +37,35 @@ function blockFeature(properties: ReachProperties, lng: number): ReachFeature {
   return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: { ...properties } };
 }
 
+interface PayloadOptions {
+  builtAt?: string;
+  passes?: boolean;
+  city?: { id: string; name: string; coverage: string };
+  stops?: ReachMinutes[];
+  /** The residents of h1, with everything near, and of h2, with its far supermarket. */
+  people?: [h1: number, h2: number];
+}
+
 export function reachPayload({
   builtAt = '2026-12-21T00:00:00.000Z',
   passes = true,
-}: { builtAt?: string; passes?: boolean } = {}): ReachPayload {
+  city = { id: 'berlin', name: 'Berlin', coverage: 'whole city' },
+  stops = [5, 10, 15, 20],
+  people = [BLOCKS.h1.r, BLOCKS.h2.r],
+}: PayloadOptions = {}): ReachPayload {
   return {
     type: 'FeatureCollection',
     meta: {
-      city: 'berlin',
-      cityName: 'Berlin',
-      coverage: 'whole city',
-      residents: 400,
+      city: city.id,
+      cityName: city.name,
+      coverage: city.coverage,
+      residents: people[0] + people[1],
       method: 'network',
       metresPerMinute: FIXTURE_K,
       kLow: 70,
       kHigh: 90,
       agreement: { 5: 0.9, 10: 0.92, 15: 0.94, 20: 0.95 },
-      stops: [5, 10, 15, 20],
+      stops,
       passes,
       sampleSize: 180,
       needs: REACH_NEEDS.map(({ id, label, iconCategory }) => ({
@@ -79,7 +91,10 @@ export function reachPayload({
         checks: {},
       },
     },
-    features: [blockFeature(BLOCKS.h1, 13.4), blockFeature(BLOCKS.h2, 13.41)],
+    features: [
+      blockFeature({ ...BLOCKS.h1, r: people[0] }, 13.4),
+      blockFeature({ ...BLOCKS.h2, r: people[1] }, 13.41),
+    ],
   };
 }
 

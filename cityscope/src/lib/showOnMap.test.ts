@@ -1,0 +1,42 @@
+import { afterEach, expect, it } from 'vitest';
+import { useCityStore } from '../store/cityStore';
+import type { City } from '../store/cityStore';
+import { useCompareStore } from '../store/compareStore';
+import { useIsochroneStore } from '../store/isochroneStore';
+import { useLayerStore } from '../store/layerStore';
+import { useReachStore } from '../store/reachStore';
+import { resetStores } from '../test/stores';
+import { showOnMap } from './showOnMap';
+
+afterEach(resetStores);
+
+const LONDON: City = {
+  id: 'london',
+  name: 'London',
+  country: 'United Kingdom',
+  centerLng: -0.1276,
+  centerLat: 51.5072,
+  defaultZoom: 11,
+  bounds: null,
+};
+
+it('shows a compared city on the map with the same time and needs, and closes the comparison', () => {
+  useCompareStore.getState().openWith({ a: 'paris', b: 'london', minutes: 10, needs: ['sm', 'st'] });
+
+  showOnMap(LONDON, { minutes: 10, needs: ['sm', 'st'] });
+
+  expect(useCityStore.getState().selectedCity).toEqual(LONDON);
+  expect(useReachStore.getState()).toMatchObject({ enabled: true, minutes: 10, needs: ['sm', 'st'] });
+  expect(useCompareStore.getState().open).toBe(false);
+});
+
+it('turns off whatever Everyday reach cannot share the map with', () => {
+  const { layers, setLayers } = useLayerStore.getState();
+  setLayers({ ...layers, heatmap: true });
+  useIsochroneStore.getState().setEnabled(true);
+
+  showOnMap(LONDON, { minutes: 15, needs: ['sm'] });
+
+  expect(useLayerStore.getState().layers.heatmap).toBe(false);
+  expect(useIsochroneStore.getState().enabled).toBe(false);
+});

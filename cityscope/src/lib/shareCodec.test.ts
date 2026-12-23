@@ -147,3 +147,28 @@ describe('shareCodec reach entry', () => {
     expect(effectiveReach({ ...base, reach: R })).toEqual(R);
   });
 });
+
+describe('shareCodec comparison entry', () => {
+  const compare = { a: 'paris', b: 'london', t: 10, n: ['sm', 'st'] };
+  const decoded = (entry: unknown) => decodeState(raw({ ...base, compare: entry }));
+
+  it('round-trips a comparison', () => {
+    expect(decoded(compare)).toEqual({ ...base, compare });
+  });
+
+  it.each([
+    ['the same city twice', { ...compare, b: 'paris' }],
+    ['no second city', { ...compare, b: undefined }],
+    ['a city that is not text', { ...compare, a: 7 }],
+    ['a time nobody offers', { ...compare, t: 12 }],
+    ['no needs', { ...compare, n: [] }],
+    ['an unknown need', { ...compare, n: ['sm', 'zz'] }],
+    ['no object at all', 'paris'],
+  ])('drops only the comparison when it has %s', (_what, entry) => {
+    expect(decoded(entry)).toEqual(base);
+  });
+
+  it('puts the needs in display order, once each, and drops keys it does not know', () => {
+    expect(decoded({ ...compare, n: ['st', 'sm', 'st'], extra: 1 })).toEqual({ ...base, compare });
+  });
+});

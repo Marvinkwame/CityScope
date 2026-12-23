@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { useCompareStore } from '../../store/compareStore';
 import { useMapStore } from '../../store/mapStore';
 import { useReachStore } from '../../store/reachStore';
 import { stubApi } from '../../test/fetchStub';
@@ -147,5 +148,20 @@ describe("the map's key", () => {
 
     expect(entries()).toEqual(CLASSES);
     expect(screen.getByText('Column height shows residents.')).toBeInTheDocument();
+  });
+});
+
+it("opens a comparison on the map's city, time and needs", async () => {
+  const user = await turnReachOnAndWait();
+  await user.click(needToggles().getByRole('button', { name: 'Park' }));
+
+  await user.click(screen.getByRole('button', { name: 'Compare with another city' }));
+
+  expect(useCompareStore.getState()).toMatchObject({
+    open: true,
+    a: 'berlin',
+    b: 'london',
+    minutes: 15,
+    needs: ['sm', 'ph', 'dr', 'sc', 'st'],
   });
 });

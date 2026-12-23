@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { decodeState, effectiveReach, encodeState } from './shareCodec';
 import { EXAMPLES } from './examples';
+import { NEED_IDS } from './reach/model';
 
 describe('EXAMPLES', () => {
   // The decoder is strict about tool contents and drops an invalid tool
@@ -25,5 +26,11 @@ describe('EXAMPLES', () => {
   it('has one example that opens Everyday reach', () => {
     const reach = EXAMPLES.filter((e) => effectiveReach(e.state));
     expect(reach.map((e) => e.id)).toEqual(['tokyo-reach']);
+  });
+
+  it('has one example that compares two cities, at the time that tells them apart most', () => {
+    const compared = EXAMPLES.filter((e) => e.state.compare);
+    expect(compared.map((e) => e.id)).toEqual(['paris-london']);
+    expect(compared[0].state.compare).toEqual({ a: 'paris', b: 'london', t: 10, n: NEED_IDS });
   });
 });

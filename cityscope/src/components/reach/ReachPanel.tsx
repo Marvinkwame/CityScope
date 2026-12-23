@@ -2,7 +2,6 @@ import { useEffect, useId, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Collapse from '@mui/material/Collapse';
-import ToggleButton from '@mui/material/ToggleButton';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
@@ -10,15 +9,18 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { alpha } from '@mui/material/styles';
 import { useReachPayload } from '../../hooks/useReachPayload';
 import { useReachSummary } from '../../hooks/useReachSummary';
+import { partnerFor } from '../../lib/cityModel/words';
+import { useCityStore } from '../../store/cityStore';
+import { useCompareStore } from '../../store/compareStore';
 import { useLayerStore } from '../../store/layerStore';
 import { useMapStore } from '../../store/mapStore';
 import { useReachStore } from '../../store/reachStore';
 import { coverageLine, headlineSentence, needBarRows, percent, rangeExplanation, rangeLine } from '../../lib/reach/copy';
-import { REACH_NEEDS, pickStop } from '../../lib/reach/model';
-import type { NeedId, ReachMinutes } from '../../lib/reach/model';
-import { BODY, MONO, QUIET_TEXT, ROLE } from '../../theme';
+import { pickStop } from '../../lib/reach/model';
+import type { ReachMinutes } from '../../lib/reach/model';
+import { MONO, QUIET_TEXT, ROLE } from '../../theme';
 import BarRows from '../results/BarRows';
-import CategoryIcon from '../results/CategoryIcon';
+import NeedToggles from './NeedToggles';
 import ReachLegend from './ReachLegend';
 import ReachMethodNote from './ReachMethodNote';
 import ReachTimeControl from './ReachTimeControl';
@@ -42,50 +44,6 @@ const ACTION_SX = {
   '&:hover': { background: alpha(ROLE.you, 0.08) },
 } as const;
 
-/** Six toggles, two rows of three. The last chosen need can't be turned off. */
-function NeedToggles({ needs, onToggle }: { needs: readonly NeedId[]; onToggle: (id: NeedId) => void }) {
-  return (
-    <Box>
-      <Box role="group" aria-label="Everyday needs" sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 0.5 }}>
-        {REACH_NEEDS.map(({ id, label, iconCategory }) => {
-          const selected = needs.includes(id);
-          return (
-            <ToggleButton
-              key={id}
-              value={id}
-              size="small"
-              selected={selected}
-              disabled={selected && needs.length === 1}
-              onChange={() => onToggle(id)}
-              sx={{
-                flexDirection: 'column',
-                gap: 0.25,
-                px: 0.5,
-                py: 0.6,
-                borderRadius: '6px',
-                fontFamily: BODY,
-                fontSize: '0.66rem',
-                lineHeight: 1.2,
-                textTransform: 'none',
-                // The icon takes the button's colour: gold when chosen.
-                '& .MuiSvgIcon-root': { color: 'inherit' },
-              }}
-            >
-              <CategoryIcon category={iconCategory} size={16} />
-              {label}
-            </ToggleButton>
-          );
-        })}
-      </Box>
-      {needs.length === 1 && (
-        <Typography sx={{ fontFamily: MONO, fontSize: '0.56rem', color: QUIET_TEXT, mt: 0.75 }}>
-          At least one need stays chosen
-        </Typography>
-      )}
-    </Box>
-  );
-}
-
 /**
  * Everyday reach for the city: who lives within the chosen time of the chosen
  * needs, the controls that change it, the map's key, and how it is measured.
@@ -97,6 +55,8 @@ function ReachPanel() {
   const setEnabled = useReachStore((s) => s.setEnabled);
   const setMinutes = useReachStore((s) => s.setMinutes);
   const toggleNeed = useReachStore((s) => s.toggleNeed);
+  const cityId = useCityStore((s) => s.selectedCity.id);
+  const compareWith = useCompareStore((s) => s.openWith);
   const is3D = useMapStore((s) => s.is3D);
   const buildingsOn = useLayerStore((s) => s.layers.buildings);
 
@@ -171,7 +131,14 @@ function ReachPanel() {
             setMinutes(next);
           }}
         />
-        <NeedToggles needs={needs} onToggle={toggleNeed} />
+        <NeedToggles needs={needs} onToggle={toggleNeed} layout="grid" />
+        <Button
+          size="small"
+          onClick={() => compareWith({ a: cityId, b: partnerFor(cityId), minutes, needs })}
+          sx={{ ...ACTION_SX, ml: -0.75, mt: 1 }}
+        >
+          Compare with another city
+        </Button>
       </Box>
 
       <Box>

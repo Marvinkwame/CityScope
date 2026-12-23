@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Map as MapboxMap } from 'mapbox-gl';
 import { useCityStore } from '../store/cityStore';
 import type { City } from '../store/cityStore';
+import { useCompareStore } from '../store/compareStore';
 import { useDrawStore } from '../store/drawStore';
 import type { PolygonGeometry } from '../store/drawStore';
 import { useFeatureStore } from '../store/featureStore';
@@ -154,5 +155,39 @@ describe('collectShareState', () => {
     open(link);
 
     expect(collectShareState(mapAt(link.view))).toEqual(link);
+  });
+});
+
+describe('a comparison in the link', () => {
+  const COMPARE = { a: 'berlin', b: 'tokyo', t: 10, n: ['sm', 'ph'] } as const;
+  const link: ShareState = { ...LINK, compare: { ...COMPARE, n: [...COMPARE.n] } };
+
+  it('opens on its two cities, time and needs, over the rest of the view', () => {
+    open(link);
+
+    expect(useCompareStore.getState()).toMatchObject({ open: true, a: 'berlin', b: 'tokyo', minutes: 10, needs: ['sm', 'ph'] });
+    expect(useCityStore.getState().selectedCity).toEqual(TOKYO);
+  });
+
+  it('opens nothing when a city is unknown', () => {
+    open({ ...link, compare: { ...COMPARE, n: ['sm'], b: 'atlantis' } });
+
+    expect(useCompareStore.getState().open).toBe(false);
+    expect(useCityStore.getState().selectedCity).toEqual(TOKYO);
+  });
+
+  it('closes an open comparison when the link has none, because a link is a whole view', () => {
+    open(link);
+    open(LINK);
+
+    expect(useCompareStore.getState().open).toBe(false);
+  });
+
+  it('is collected only while the comparison is open', () => {
+    open(link);
+    expect(collectShareState(mapAt(LINK.view)).compare).toEqual(COMPARE);
+
+    useCompareStore.getState().close();
+    expect(collectShareState(mapAt(LINK.view))).not.toHaveProperty('compare');
   });
 });

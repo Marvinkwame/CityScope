@@ -7,6 +7,7 @@ import { alpha } from '@mui/material/styles';
 import { useCities } from '../hooks/useCities';
 import { useServerStatus } from '../hooks/useServerStatus';
 import { EXAMPLES, type Example } from '../lib/examples';
+import { WAKING_WORDS } from '../lib/serverStatus';
 import { applyShareState } from '../lib/shareState';
 import { useMapStore } from '../store/mapStore';
 import { useUIStore } from '../store/uiStore';
@@ -16,7 +17,7 @@ import PulseDot from './PulseDot';
 const TITLE_ID = 'welcome-title';
 
 /**
- * The first-visit card: what CityScope is, three one-click examples, and the
+ * The first-visit card: what CityScope is, the one-click examples, and the
  * cold-start status. It needs no server, so it appears before the API answers
  * and turns the free-tier wake-up into reading time.
  */
@@ -127,7 +128,7 @@ function WelcomeDialog() {
               <PulseDot />
             </Box>
             <Typography sx={{ fontFamily: MONO, fontSize: '0.62rem', lineHeight: 1.5, color: ROLE.answer }}>
-              Waking up the analysis server. Free hosting sleeps when idle, so this can take up to 30 s.
+              {WAKING_WORDS}
             </Typography>
           </Box>
         )}

@@ -42,6 +42,7 @@ export const SURFACE = {
   // A 3D building with no residents counted, among ones in the reach colours.
   // Lighter than `extrusion`, which is as dark as `twoPlusMissing`.
   uncounted: '#595B60',
+  modelBase: '#24272D', // the slab a city model stands on
 } as const;
 
 /**

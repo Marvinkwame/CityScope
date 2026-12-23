@@ -8,6 +8,7 @@ import ReachCard from './components/reach/ReachCard';
 import GeoSearch from './components/GeoSearch';
 import WelcomeDialog from './components/WelcomeDialog';
 import ServerStatusPill from './components/ServerStatusPill';
+import CompareGate from './components/CompareGate';
 import { useCityStore } from './store/cityStore';
 import { useShareSync } from './hooks/useShareSync';
 
@@ -37,6 +38,7 @@ function App() {
         <GeoSearch key={selectedCity.id} />
       </Box>
       <FeaturePanel />
+      <CompareGate />
       <WelcomeDialog />
     </Box>
   );
