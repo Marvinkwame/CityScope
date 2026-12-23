@@ -27,6 +27,15 @@ const ACTION_SX = {
   '&:hover': { background: alpha(ROLE.you, 0.08) },
 } as const;
 
+/** Wide enough for the longest name and its button. */
+const COLUMN_WIDTH = 145;
+
+const ANSWER_SX = {
+  corner: { mt: 1.5 },
+  strip: { mt: 0.25, maxWidth: 150, textAlign: 'right', textWrap: 'balance' },
+  column: { mt: 0.75, maxWidth: COLUMN_WIDTH, textWrap: 'balance' },
+} as const;
+
 const NOTE_SX = { fontSize: '0.78rem', lineHeight: 1.45, color: 'rgba(255,255,255,0.62)' } as const;
 
 function Loading({ name }: { name: string }) {
@@ -43,6 +52,13 @@ function Loading({ name }: { name: string }) {
   );
 }
 
+/**
+ * In the corner of its half; along the top of it, with the figure on the right;
+ * or in a narrow column, with the model beside it. The last two leave out the
+ * hardest need and shorten the button to an icon.
+ */
+export type WordsLayout = 'corner' | 'strip' | 'column';
+
 interface CityHalfProps {
   pickerLabel: string;
   city: { id: string; name: string };
@@ -55,8 +71,7 @@ interface CityHalfProps {
   summary: ReachSummary | undefined;
   needs: readonly NeedId[];
   minutes: ReachMinutes;
-  /** A strip for small screens: the name on the left, the figure on the right, and nothing extra. */
-  compact: boolean;
+  layout: WordsLayout;
 }
 
 /** One city's words: which city, how much of it is covered, and the answer. */
@@ -70,10 +85,12 @@ function CityHalf({
   summary,
   needs,
   minutes,
-  compact,
+  layout,
 }: CityHalfProps) {
   const { availability, data, refetch, isFetching } = reach;
   const mapLabel = `Show on the map: ${city.name}`;
+  const compact = layout !== 'corner';
+  const noteSx = { ...NOTE_SX, mt: 0.75, textWrap: 'balance', maxWidth: layout === 'column' ? COLUMN_WIDTH : undefined } as const;
 
   return (
     <Box
@@ -81,7 +98,7 @@ function CityHalf({
       aria-label={city.name}
       sx={{
         display: 'grid',
-        gridTemplateColumns: compact ? 'minmax(0, 1fr) auto' : 'auto',
+        gridTemplateColumns: layout === 'strip' ? 'minmax(0, 1fr) auto' : 'auto',
         columnGap: 1.5,
         justifyItems: 'start',
       }}
@@ -111,13 +128,13 @@ function CityHalf({
             <MapIcon fontSize="small" />
           </IconButton>
         )}
-        {summary && data && <Typography sx={{ ...NOTE_SX, mt: 0.75, textWrap: 'balance' }}>{coverageWords(data.meta)}</Typography>}
+        {summary && data && <Typography sx={noteSx}>{coverageWords(data.meta)}</Typography>}
       </Box>
 
       {/* The answer takes the answer colour, and is announced as it changes. */}
       <Box
         aria-live="polite"
-        sx={compact ? { mt: 0.25, maxWidth: 150, textAlign: 'right', textWrap: 'balance' } : { mt: summary ? 1.5 : 1 }}
+        sx={ANSWER_SX[layout]}
       >
         {summary && (
           <>

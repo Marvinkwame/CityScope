@@ -24,11 +24,19 @@ export interface Lens {
 /** The share of the free area the models fill, so none touches an edge. */
 const FILL = 0.96;
 
-/** What the words leave for the model: the space below them or beside them, whichever is larger. */
+/** A strip narrower than this would show a city as a dot, in pixels. */
+const LEAST_ROOM = 40;
+
+/**
+ * What the words leave for the model: the space below them or beside them,
+ * whichever is larger. If neither is any use it is the whole half, because a
+ * city behind its words is better than one that can't be seen.
+ */
 export function freeArea(half: Rect, words: { width: number; height: number }): Rect {
   const below = { ...half, y: half.y + words.height, height: Math.max(0, half.height - words.height) };
   const beside = { ...half, x: half.x + words.width, width: Math.max(0, half.width - words.width) };
-  return below.width * below.height >= beside.width * beside.height ? below : beside;
+  const larger = below.width * below.height >= beside.width * beside.height ? below : beside;
+  return Math.min(larger.width, larger.height) < LEAST_ROOM ? half : larger;
 }
 
 /**

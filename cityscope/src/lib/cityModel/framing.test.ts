@@ -40,6 +40,12 @@ describe('freeArea', () => {
       height: 243,
     });
   });
+
+  it('is the whole half when the words leave no room worth using, so a city is always framed', () => {
+    const half = { x: 320, y: 0, width: 320, height: 130 };
+    expect(freeArea(half, { width: 320, height: 122 })).toEqual(half);
+    expect(freeArea(half, { width: 320, height: 160 })).toEqual(half);
+  });
 });
 
 describe('viewFor', () => {

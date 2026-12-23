@@ -22,6 +22,7 @@ import type { City } from '../../store/cityStore';
 import { useCompareStore } from '../../store/compareStore';
 import { INK, INK_1, QUIET_TEXT } from '../../theme';
 import CityHalf from './CityHalf';
+import type { WordsLayout } from './CityHalf';
 import CompareControls from './CompareControls';
 import ModelStage from './ModelStage';
 
@@ -41,6 +42,9 @@ function useAnswer(
     };
   }, [payload, needs, minutes]);
 }
+
+/** A phone on its side, or a small window: too little height for a model below the full words. */
+const SHORT = '(max-height:500px), (max-height:620px) and (max-width:900px)';
 
 const CREDIT_SX = { fontSize: '0.68rem', lineHeight: 1.45, color: QUIET_TEXT } as const;
 
@@ -78,9 +82,9 @@ function CompareView() {
   const reachA = useCityReach(a);
   const reachB = useCityReach(b);
   const phone = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'));
-  // A phone on its side is wide enough for two halves, but too short for the full words.
-  const short = useMediaQuery('(max-height:500px)');
-  const compact = phone || short;
+  const short = useMediaQuery(SHORT);
+  let layout: WordsLayout = short ? 'column' : 'corner';
+  if (phone) layout = 'strip';
   const titleId = useId();
 
   const payloadA = reachA.availability === 'ready' ? reachA.data : undefined;
@@ -118,7 +122,7 @@ function CompareView() {
       summary={summary}
       needs={needs}
       minutes={minutes}
-      compact={compact}
+      layout={layout}
     />
   );
 
@@ -162,8 +166,8 @@ function CompareView() {
           half(0, { id: a, name: nameA }, b, onMapA, reachA, answerA?.summary),
           half(1, { id: b, name: nameB }, a, onMapB, reachB, answerB?.summary),
         ]}
-        credits={phone ? null : credits}
-        compact={compact}
+        credits={layout === 'corner' ? credits : null}
+        layout={layout}
       />
 
       <CompareControls
@@ -177,7 +181,7 @@ function CompareView() {
         onPlay={toggle}
         needs={needs}
         onToggleNeed={toggleNeed}
-        credits={phone ? credits : null}
+        credits={layout === 'corner' ? null : credits}
       />
     </Dialog>
   );

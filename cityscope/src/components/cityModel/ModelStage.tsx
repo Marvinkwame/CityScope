@@ -13,8 +13,12 @@ import type { CityScene, HalfLayout } from '../../lib/cityModel/scene';
 import { canShow3D } from '../../lib/cityModel/support';
 import type { ReachPayload } from '../../lib/reach/model';
 import { INK, ROLE } from '../../theme';
+import type { WordsLayout } from './CityHalf';
 
 type Pair<T> = readonly [T, T];
+
+/** Room for the words and a model worth looking at. A screen without it scrolls. */
+const LEAST_HEIGHT: Readonly<Record<WordsLayout, number>> = { corner: 320, strip: 340, column: 220 };
 
 const TURN_STEP = 0.1;
 const ZOOM_STEP = 1.2;
@@ -58,12 +62,11 @@ interface ModelStageProps {
   words: Pair<ReactNode>;
   /** Null where they are shown elsewhere. */
   credits: ReactNode;
-  /** The words lie along the top of each half, rather than in its corner. */
-  compact: boolean;
+  layout: WordsLayout;
 }
 
 /** The two models with each city's words over its half, and the scale they share. */
-function ModelStage({ names, payloads, classes, words, credits, compact }: ModelStageProps) {
+function ModelStage({ names, payloads, classes, words, credits, layout }: ModelStageProps) {
   const [can3D] = useState(canShow3D);
   const [scene, setScene] = useState<CityScene | null>(null);
   const [view, setView] = useState<{ metresPerPixel: number; moved: boolean } | null>(null);
@@ -132,14 +135,14 @@ function ModelStage({ names, payloads, classes, words, credits, compact }: Model
   const scale = view && scaleBar(view.metresPerPixel);
   const wordsSx = {
     ...OVER_MODEL,
-    justifySelf: compact ? 'stretch' : 'start',
+    justifySelf: layout === 'strip' ? 'stretch' : 'start',
     alignSelf: 'start',
-    px: { xs: 2, sm: 2.75 },
-    py: compact ? 1 : 2,
+    px: layout === 'column' ? 1.5 : { xs: 2, sm: 2.75 },
+    py: layout === 'corner' ? 2 : 1,
   } as const;
 
   return (
-    <Box ref={stage} sx={{ position: 'relative', flex: 1, minHeight: { xs: 340, sm: 180 }, overflow: 'hidden' }}>
+    <Box ref={stage} sx={{ position: 'relative', flex: 1, minHeight: LEAST_HEIGHT[layout], overflow: 'hidden' }}>
       {can3D && (
         <Box
           ref={host}
