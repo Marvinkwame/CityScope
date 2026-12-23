@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ReachMinutes } from '../lib/reach/model';
 
-const STEP_MS = 1000;
-
-/** Steps through the times once, a second each, from the first to the last. */
-export function usePlay(
-  stops: readonly ReachMinutes[],
-  setMinutes: (minutes: ReachMinutes) => void,
+/** Steps through the stops once, a second each unless told otherwise, from the first to the last. */
+export function usePlay<T>(
+  stops: readonly T[],
+  show: (stop: T) => void,
+  stepMs = 1000,
 ): { playing: boolean; toggle: () => void; stop: () => void } {
   const [playing, setPlaying] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval>>(undefined);
@@ -23,14 +21,14 @@ export function usePlay(
       stop();
       return;
     }
-    const [first, ...rest] = stops;
-    setMinutes(first);
+    let shown = 0;
+    show(stops[shown]);
     setPlaying(true);
     timer.current = setInterval(() => {
-      const next = rest.shift();
-      if (next !== undefined) setMinutes(next);
-      if (rest.length === 0) stop();
-    }, STEP_MS);
+      shown += 1;
+      if (shown < stops.length) show(stops[shown]);
+      if (shown >= stops.length - 1) stop();
+    }, stepMs);
   };
 
   return { playing, toggle, stop };
