@@ -18,7 +18,7 @@ export interface FetchRecord {
   fetchedAt: string | null;
   /**
    * ISO 8601: Overpass's `osm3s.timestamp_osm_base`, or null when unknown. For a
-   * dated street download (`fetch:streets --date`) it is the requested date
+   * dated download (`fetch:streets --date`, `fetch:hours --date`) it is the requested date
    * instead, because Overpass's own base is then the server's current state.
    */
   osmBase: string | null;
@@ -58,6 +58,11 @@ export function parksRecordName(cityId: string): string {
 /** The record beside `streets-<city>.json`, in data/. */
 export function streetsRecordName(cityId: string): string {
   return `streets-${cityId}.source.json`;
+}
+
+/** The record beside `hours-data-<city>.json`, in src/scripts/. */
+export function hoursRecordName(cityId: string): string {
+  return `hours-data-${cityId}.source.json`;
 }
 
 /** Writes a record file. */

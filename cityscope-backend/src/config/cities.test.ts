@@ -35,4 +35,9 @@ describe('reach config', () => {
       expect(city.reach.coverage.length, city.id).toBeGreaterThan(0);
     }
   });
+
+  it.each(CITY_CONFIGS.map((c) => [c.id, c.timeZone] as const))('%s has a real time zone', (_id, timeZone) => {
+    expect(timeZone).toMatch(/^[A-Z][A-Za-z]+\/[A-Z][A-Za-z_]+$/);
+    expect(new Intl.DateTimeFormat('en-GB', { timeZone }).resolvedOptions().timeZone).toBe(timeZone);
+  });
 });
