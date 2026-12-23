@@ -118,8 +118,8 @@ function Figure({ low, high, minutes, short, quiet }: { low: number; high: numbe
           {percent(low)}
         </Typography>
       </Box>
-      {/* On phones the sentence takes two lines, and the space for a third is kept so the bar doesn't jump. */}
-      <Box sx={{ minWidth: 0, minHeight: { xs: 54, sm: 0 } }}>
+      {/* On phones both sentences wrap. The space for all four lines is kept, so the bar doesn't jump as the second comes and goes. */}
+      <Box sx={{ minWidth: 0, minHeight: { xs: 70, sm: 0 }, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
         <Typography sx={{ fontSize: '0.8rem', lineHeight: 1.4, color: 'rgba(255,255,255,0.88)' }}>
           can walk to an open supermarket within {minutes} minutes
         </Typography>
