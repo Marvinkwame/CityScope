@@ -39,8 +39,9 @@ export function useMapBlocks(): MapBlocks {
   const clockOn = clock.availability === 'loading' || clock.availability === 'ready';
   const hours = clock.availability === 'ready' && clock.hours?.enough ? clock.hours : null;
 
-  // Both views read one cache, so this is the same object whichever is on.
-  const payload = clock.payload ?? reach.data;
+  // Usually one object, whichever view is on. But each view can replace an old
+  // copy, so the map takes the one its panel and figure are using.
+  const payload = reachOn ? reach.data : (clock.payload ?? reach.data);
 
   const reachClasses = useMemo(
     () =>

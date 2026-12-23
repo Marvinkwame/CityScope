@@ -7,9 +7,10 @@ import { useReachStore } from '../store/reachStore';
 import { stubApi } from '../test/fetchStub';
 import type { StubAnswer } from '../test/fetchStub';
 import { HOURS_PATH, hoursFile, tooFewHours } from '../test/hoursFixture';
-import { FIXTURE_K, REACH_PATH, reachPayload } from '../test/reachFixture';
+import { FIXTURE_K, REACH_PATH, cellCard, cellPath, reachPayload } from '../test/reachFixture';
 import { renderHookWithProviders } from '../test/render';
 import { useMapBlocks } from './useMapBlocks';
+import { useReachCard } from './useReachCard';
 
 const TUE_14 = 48 + 28;
 const SUN_14 = 316;
@@ -79,6 +80,38 @@ it('hands over the same blocks when one view gives way to the other', async () =
 
   expect(result.current).toMatchObject({ on: true, ready: true });
   expect(result.current.payload).toBe(payload);
+});
+
+it('shows the new blocks when Everyday reach replaces an old copy the clock had used, and so does the clock', async () => {
+  const rebuilt = reachPayload({ builtAt: '2026-12-22T00:00:00.000Z' });
+  rebuilt.meta.metresPerMinute = 40;
+  let asked = 0;
+  stubApi({
+    [HOURS_PATH]: () => ({ status: 200, body: hoursFile() }),
+    [REACH_PATH]: () => ({ status: 200, body: asked++ === 0 ? reachPayload() : rebuilt }),
+    [cellPath('h1')]: () => ({ status: 200, body: cellCard('h1', { metresPerMinute: 40 }) }),
+  });
+  clock().open(TUE_14);
+  const { result } = renderHookWithProviders(() => {
+    useReachCard();
+    return useMapBlocks();
+  });
+  await waitFor(() => expect(result.current.ready).toBe(true));
+  expect(result.current.payload?.meta.metresPerMinute).toBe(FIXTURE_K);
+
+  // The block's card comes from the rebuilt city, so reach fetches its blocks again.
+  act(() => {
+    clock().close();
+    useReachStore.setState({ enabled: true, minutes: 5, needs: ['sm'], selectedCell: 'h1' });
+  });
+  await waitFor(() => expect(result.current.payload?.meta.metresPerMinute).toBe(40));
+  expect(result.current.classes).toEqual(missingClasses(columns, ['sm'], 5, 40));
+
+  act(() => {
+    useReachStore.getState().setEnabled(false);
+    clock().open(TUE_14);
+  });
+  await waitFor(() => expect(result.current).toMatchObject({ ready: true, payload: { meta: { metresPerMinute: 40 } } }));
 });
 
 it('is on but not ready until the time is known', async () => {
