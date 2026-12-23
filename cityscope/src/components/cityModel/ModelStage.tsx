@@ -195,7 +195,11 @@ function ModelStage({ names, payloads, classes, words, credits, layout }: ModelS
             {view?.moved && (
               <Button
                 size="small"
-                onClick={() => scene?.resetView()}
+                onClick={() => {
+                  scene?.resetView();
+                  // This button is about to go, so the keyboard moves on to the model it reset.
+                  host.current?.focus({ preventScroll: true });
+                }}
                 sx={{ ...OVER_MODEL, color: ROLE.you, textTransform: 'none', '&:hover': { background: INK } }}
               >
                 Reset view

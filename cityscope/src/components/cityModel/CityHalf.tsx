@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
@@ -91,13 +91,17 @@ function CityHalf({
   const mapLabel = `Show on the map: ${city.name}`;
   const compact = layout !== 'corner';
   const noteSx = { ...NOTE_SX, mt: 0.75, textWrap: 'balance', maxWidth: layout === 'column' ? COLUMN_WIDTH : undefined } as const;
+  const section = useRef<HTMLElement>(null);
 
   return (
     <Box
       component="section"
+      ref={section}
+      tabIndex={-1}
       aria-label={city.name}
       sx={{
         display: 'grid',
+        outline: 'none',
         gridTemplateColumns: layout === 'strip' ? 'minmax(0, 1fr) auto' : 'auto',
         columnGap: 1.5,
         justifyItems: 'start',
@@ -162,13 +166,17 @@ function CityHalf({
             </Typography>
           </>
         )}
-        {availability === 'loading' && <Loading name={city.name} />}
+        {availability === 'loading' && <Loading key={city.id} name={city.name} />}
         {availability === 'error' && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Typography sx={{ ...NOTE_SX, color: 'error.main' }}>Couldn&apos;t load Everyday reach</Typography>
             <Button
               size="small"
-              onClick={() => void refetch()}
+              onClick={() => {
+                // This button is about to go, and would take the keyboard's place on the page with it.
+                section.current?.focus();
+                void refetch();
+              }}
               disabled={isFetching}
               sx={ACTION_SX}
             >

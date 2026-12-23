@@ -112,7 +112,6 @@ function CompareView() {
     summary: ReachSummary | undefined,
   ): ReactNode => (
     <CityHalf
-      key={city.id}
       pickerLabel={which === 0 ? 'First city' : 'Second city'}
       city={city}
       choices={choicesBeside(other, city)}

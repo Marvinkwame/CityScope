@@ -162,6 +162,7 @@ it('changes a city, but does not offer the one already on the other side', async
 
   expect(await half('Berlin').findByText('75%')).toBeInTheDocument();
   expect(screen.queryByRole('region', { name: 'London' })).not.toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: 'Second city' })).toHaveFocus();
 });
 
 it('shows the first city to arrive while the other loads', async () => {
@@ -202,6 +203,8 @@ it('keeps one city on screen when the other fails, and retries it', async () => 
   up = true;
   await user.click(half('London').getByRole('button', { name: 'Retry' }));
   expect(await half('London').findByText('25%')).toBeInTheDocument();
+  // The button has gone, so the city it belonged to holds the reader's place.
+  expect(screen.getByRole('region', { name: 'London' })).toHaveFocus();
 });
 
 it.each([
