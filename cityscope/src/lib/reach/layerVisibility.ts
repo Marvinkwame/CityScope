@@ -9,16 +9,13 @@ export interface ReachLayerVisibility {
   /** The real buildings in their block's colour. */
   painted: boolean;
   selection: boolean;
-  hideBuildingExtrusion: boolean;
 }
 
 /**
- * Which reach layers show once the switch is on and the payload has arrived:
- * the flat fill in 2D; the columns in 3D, giving way to the painted buildings
- * as you zoom in unless Buildings is off (see `reachPaint`); and the selected
- * block's outline in either. The plain 3D buildings hide as soon as the switch
- * is on, payload or not, because `applyLayerVisibility` reads the store and
- * cannot see the query.
+ * Which of the blocks' layers show once Everyday reach or the clock is on and
+ * the blocks have arrived: the flat fill in 2D; the columns in 3D, giving way to
+ * the painted buildings as you zoom in unless Buildings is off (see
+ * `reachPaint`); and the selected block's outline in either.
  */
 export function reachLayerVisibility(s: {
   enabled: boolean;
@@ -33,7 +30,6 @@ export function reachLayerVisibility(s: {
     extrusion: shown && s.is3D,
     painted,
     selection: shown,
-    hideBuildingExtrusion: s.enabled,
   };
 }
 
