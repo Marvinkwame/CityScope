@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { City } from '../store/cityStore';
 
 const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
@@ -9,10 +9,19 @@ async function fetchCities(): Promise<City[]> {
   return res.json() as Promise<City[]>;
 }
 
+const QUERY_KEY = ['cities'] as const;
+
 export function useCities() {
   return useQuery({
-    queryKey: ['cities'],
+    queryKey: QUERY_KEY,
     queryFn: fetchCities,
     staleTime: Infinity,
   });
+}
+
+/** Asks for the city list again if it failed, and does nothing otherwise. */
+export function useRetryFailedCities(): () => void {
+  const queryClient = useQueryClient();
+  return () =>
+    void queryClient.refetchQueries({ queryKey: QUERY_KEY, predicate: (query) => query.state.status === 'error' });
 }

@@ -15,6 +15,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import StopIcon from '@mui/icons-material/Stop';
 import { alpha } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
+import { useRetryFailedCities } from '../../hooks/useCities';
 import { useClock } from '../../hooks/useClock';
 import type { Clock } from '../../hooks/useClock';
 import { useLongWait } from '../../hooks/useLongWait';
@@ -453,6 +454,7 @@ function ClockBar() {
   const clock = useClock();
   const openings = useClockStore((s) => s.openings);
   const sidebarOpen = useUIStore((s) => s.sidebarOpen);
+  const retryFailedCities = useRetryFailedCities();
   const bar = useRef<HTMLElement>(null);
   if (clock.availability === 'off') return null;
 
@@ -495,6 +497,8 @@ function ClockBar() {
                 // The button goes while it tries again.
                 bar.current?.focus();
                 clock.retry();
+                // While this shows, the page says nothing of a city list that failed too.
+                retryFailedCities();
               }}
             />
             {closeBar}
