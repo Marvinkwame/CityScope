@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { decodeState, effectiveReach, encodeState } from './shareCodec';
+import { decodeState, effectiveClock, effectiveReach, encodeState } from './shareCodec';
 import { EXAMPLES } from './examples';
 import { NEED_IDS } from './reach/model';
 
@@ -26,6 +26,12 @@ describe('EXAMPLES', () => {
   it('has one example that opens Everyday reach', () => {
     const reach = EXAMPLES.filter((e) => effectiveReach(e.state));
     expect(reach.map((e) => e.id)).toEqual(['tokyo-reach']);
+  });
+
+  it('has one example that opens the clock, on a Sunday afternoon', () => {
+    const timed = EXAMPLES.filter((e) => effectiveClock(e.state));
+    expect(timed.map((e) => e.id)).toEqual(['berlin-sunday']);
+    expect(timed[0].state.clock).toEqual({ s: 316, t: 15 });
   });
 
   it('has one example that compares two cities, at the time that tells them apart most', () => {
