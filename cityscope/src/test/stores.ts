@@ -1,4 +1,5 @@
 import { useCityStore } from '../store/cityStore';
+import { useClockStore } from '../store/clockStore';
 import { useCompareStore } from '../store/compareStore';
 import { useDrawStore } from '../store/drawStore';
 import { useFeatureStore } from '../store/featureStore';
@@ -14,6 +15,7 @@ import { useUIStore } from '../store/uiStore';
 /** The stores are module singletons, so without this one test's clicks would reach the next. */
 export function resetStores(): void {
   useCityStore.setState(useCityStore.getInitialState(), true);
+  useClockStore.setState(useClockStore.getInitialState(), true);
   useCompareStore.setState(useCompareStore.getInitialState(), true);
   useDrawStore.setState(useDrawStore.getInitialState(), true);
   useFeatureStore.setState(useFeatureStore.getInitialState(), true);
