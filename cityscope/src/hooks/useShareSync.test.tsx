@@ -5,6 +5,7 @@ import { SHARE_HASH_PREFIX, decodeState, encodeState } from '../lib/shareCodec';
 import type { ShareState } from '../lib/shareCodec';
 import { useCityStore } from '../store/cityStore';
 import type { City } from '../store/cityStore';
+import { useClockStore } from '../store/clockStore';
 import { useCompareStore } from '../store/compareStore';
 import { useDrawStore } from '../store/drawStore';
 import type { PolygonGeometry } from '../store/drawStore';
@@ -168,6 +169,7 @@ const changes: [string, () => void, object][] = [
   ['a layer', () => useLayerStore.getState().toggleLayer('districts'), { layers: { districts: true } }],
   ['3D', () => useMapStore.getState().setIs3D(true), { is3D: true }],
   ['Everyday reach', () => useReachStore.getState().setEnabled(true), { reach: { t: 15 } }],
+  ['the time on the clock', () => useClockStore.getState().open(316), { clock: { s: 316, t: 15 } }],
   [
     'the comparison',
     () => useCompareStore.getState().openWith({ a: 'berlin', b: 'tokyo', minutes: 10, needs: ['sm'] }),

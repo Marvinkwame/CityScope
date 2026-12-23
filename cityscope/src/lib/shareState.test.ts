@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Map as MapboxMap } from 'mapbox-gl';
 import { useCityStore } from '../store/cityStore';
 import type { City } from '../store/cityStore';
+import { useClockStore } from '../store/clockStore';
 import { useCompareStore } from '../store/compareStore';
 import { useDrawStore } from '../store/drawStore';
 import type { PolygonGeometry } from '../store/drawStore';
@@ -96,6 +97,23 @@ describe('applyShareState', () => {
     expect(useReachStore.getState().enabled).toBe(false);
   });
 
+  it('opens the clock at its time, walk and block, in place of Everyday reach', () => {
+    useReachStore.setState({ enabled: true, selectedCell: 'h2' });
+
+    open({ ...LINK, clock: { s: 316, t: 10, c: 'abc' } });
+
+    expect(useClockStore.getState()).toMatchObject({ enabled: true, slot: 316, mapSlot: 316 });
+    expect(useReachStore.getState()).toMatchObject({ enabled: false, minutes: 10, selectedCell: 'abc' });
+  });
+
+  it('closes the clock when the link has none', () => {
+    useClockStore.getState().open(40);
+
+    open(LINK);
+
+    expect(useClockStore.getState().enabled).toBe(false);
+  });
+
   it('clears what belonged to the previous view', () => {
     const point = { lng: 13.4, lat: 52.5 };
     useFeatureStore.getState().selectFeature({
@@ -140,6 +158,7 @@ describe('collectShareState', () => {
   const links: [string, ShareState][] = [
     ['a view alone', LINK],
     ['Everyday reach with a block', { ...LINK, reach: REACH }],
+    ['the clock with a block', { ...LINK, clock: { s: 316, t: 10, c: 'abc' } }],
     [
       'an isochrone',
       { ...LINK, tool: { kind: 'isochrone', profile: 'cycling', contourMinutes: [10, 20], origin: ORIGIN } },
@@ -156,6 +175,12 @@ describe('collectShareState', () => {
 
     expect(collectShareState(mapAt(link.view))).toEqual(link);
   });
+});
+
+it('leaves the clock out of the link until its time is known', () => {
+  useClockStore.getState().open();
+
+  expect(collectShareState(mapAt(LINK.view))).not.toHaveProperty('clock');
 });
 
 describe('a comparison in the link', () => {

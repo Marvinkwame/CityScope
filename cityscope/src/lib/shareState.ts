@@ -4,6 +4,7 @@ import { useLayerStore } from '../store/layerStore';
 import { useMapStore } from '../store/mapStore';
 import { useIsochroneStore } from '../store/isochroneStore';
 import { useRouteStore } from '../store/routeStore';
+import { useClockStore } from '../store/clockStore';
 import { useCompareStore } from '../store/compareStore';
 import { useDrawStore } from '../store/drawStore';
 import { useFeatureStore } from '../store/featureStore';
@@ -11,7 +12,7 @@ import { useHeatmapStore } from '../store/heatmapStore';
 import { useGeoSearchStore } from '../store/geoSearchStore';
 import { useReachStore } from '../store/reachStore';
 import { clearBlockViews } from './viewExclusivity';
-import { effectiveReach, type ShareState } from './shareCodec';
+import { effectiveClock, effectiveReach, type ShareState } from './shareCodec';
 
 // Module-level flag so MapView can suppress its city-change reset/flyTo while we hydrate.
 let hydrating = false;
@@ -23,7 +24,9 @@ export function collectShareState(map: MapboxMap): ShareState {
   const route = useRouteStore.getState();
   const draw = useDrawStore.getState();
   const reach = useReachStore.getState();
+  const clock = useClockStore.getState();
   const compare = useCompareStore.getState();
+  const block = reach.selectedCell ? { c: reach.selectedCell } : {};
 
   let tool: ShareState['tool'];
   if (iso.enabled && iso.origin) {
@@ -41,9 +44,8 @@ export function collectShareState(map: MapboxMap): ShareState {
     layers: { ...useLayerStore.getState().layers },
     is3D: useMapStore.getState().is3D,
     ...(tool ? { tool } : {}),
-    ...(reach.enabled
-      ? { reach: { t: reach.minutes, n: reach.needs, ...(reach.selectedCell ? { c: reach.selectedCell } : {}) } }
-      : {}),
+    ...(reach.enabled ? { reach: { t: reach.minutes, n: reach.needs, ...block } } : {}),
+    ...(clock.enabled && clock.slot !== null ? { clock: { s: clock.slot, t: reach.minutes, ...block } } : {}),
     ...(compare.open ? { compare: { a: compare.a, b: compare.b, t: compare.minutes, n: compare.needs } } : {}),
   };
 }
@@ -96,6 +98,14 @@ export function applyShareState(state: ShareState, map: MapboxMap, cities: City[
     rs.setNeeds(reach.n);
     rs.selectCell(reach.c ?? null);
     rs.setEnabled(true);
+  }
+
+  const clock = effectiveClock(state);
+  if (clock) {
+    const rs = useReachStore.getState();
+    rs.setMinutes(clock.t);
+    rs.selectCell(clock.c ?? null);
+    useClockStore.getState().open(clock.s);
   }
 
   const comparison = useCompareStore.getState();
