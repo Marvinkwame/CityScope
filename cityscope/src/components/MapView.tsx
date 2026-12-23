@@ -11,6 +11,7 @@ import { useHeatmapStore } from '../store/heatmapStore';
 import { useRouteStore } from '../store/routeStore';
 import { useGeoSearchStore } from '../store/geoSearchStore';
 import { useReachStore } from '../store/reachStore';
+import { useClockStore } from '../store/clockStore';
 import { resetForCityChange } from '../lib/cityChange';
 import { isHydrating } from '../lib/shareState';
 import { BUILDINGS_FROM_ZOOM, BUILDING_RISE, STANDING_BUILDINGS } from '../lib/buildings3d';
@@ -290,6 +291,11 @@ function drawnFeatureAt(
   return front === null ? undefined : hits[front];
 }
 
+/** Whether clicks are for the blocks. They are even in a city with none to click. */
+function blockViewOn(): boolean {
+  return useReachStore.getState().enabled || useClockStore.getState().enabled;
+}
+
 /** The H3 id of the reach block under a point, or null when there is none. */
 function reachCellAt(
   map: mapboxgl.Map,
@@ -476,7 +482,7 @@ function MapView() {
   const reachColouredForRef = useRef<ReachColouredFor | null>(null);
   // Which of that payload's blocks each building stands in.
   const reachBuildingsRef = useRef<BuildingBlocks | null>(null);
-  // The category pins at the ends of the block's lines, each with its root's disposer.
+  // The category pins for the selected block, each with its root's disposer.
   const reachPinsRef = useRef<Array<{ marker: mapboxgl.Marker; dispose: () => void }>>([]);
   const [mapReady, setMapReady] = useState(false);
 
@@ -503,7 +509,13 @@ function MapView() {
   const reachNeeds = useReachStore((s) => s.needs);
   const reachSelectedCell = useReachStore((s) => s.selectedCell);
   // The blocks and their colours, for Everyday reach or the clock, whichever is on.
-  const { on: blocksOn, ready: blocksReady, payload: reachPayload, classes: blockClasses } = useMapBlocks();
+  const {
+    on: blocksOn,
+    ready: blocksReady,
+    payload: reachPayload,
+    classes: blockClasses,
+    pins: shopPins,
+  } = useMapBlocks();
   // For the code that Mapbox's own events run. Kept current by the first effect
   // below, so that every later one reads today's value.
   const blocksOnRef = useRef(blocksOn);
@@ -617,9 +629,9 @@ function MapView() {
           return;
         }
 
-        // Everyday reach intercepts all clicks: select the block under the
-        // pointer, and a click off every block clears the selection
-        if (useReachStore.getState().enabled) {
+        // Everyday reach and the clock intercept all clicks: select the block
+        // under the pointer, and a click off every block clears the selection
+        if (blockViewOn()) {
           const cell = reachCellAt(map, e.point, reachBuildingsRef.current, reachSourcePayloadRef.current);
           useReachStore.getState().selectCell(cell);
           return;
@@ -694,8 +706,8 @@ function MapView() {
           return;
         }
 
-        // Everyday reach: pointer over a block, the default cursor elsewhere
-        if (useReachStore.getState().enabled) {
+        // Everyday reach and the clock: pointer over a block, the default cursor elsewhere
+        if (blockViewOn()) {
           const cell = reachCellAt(map, e.point, reachBuildingsRef.current, reachSourcePayloadRef.current);
           map.getCanvas().style.cursor = cell ? 'pointer' : '';
           return;
@@ -1082,13 +1094,19 @@ function MapView() {
     }
   }, [reachLinks, linksVisible, mapReady]);
 
-  // One category pin per line end, removed and disposed on every change and on unmount.
+  // One category pin per line end, or per shop the clock names for the block,
+  // removed and disposed on every change and on unmount.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapReady || !linksVisible || !reachLinks) return;
+    if (!map || !mapReady || !linksVisible) return;
 
-    const pins = pinPositions(reachLinks).map(({ category, lngLat }) => {
-      const { element, dispose } = createCategoryPin(category);
+    const places = reachLinks
+      ? pinPositions(reachLinks).map(({ category, lngLat }) => ({ lngLat, pin: createCategoryPin(category) }))
+      : shopPins.map(({ lngLat, name, open }) => ({
+          lngLat,
+          pin: createCategoryPin('supermarket', { label: `${name}, ${open ? 'open' : 'closed'}`, muted: !open }),
+        }));
+    const pins = places.map(({ lngLat, pin: { element, dispose } }) => {
       const marker = new mapboxgl.Marker({ element }).setLngLat(lngLat).addTo(map);
       return { marker, dispose };
     });
@@ -1101,7 +1119,7 @@ function MapView() {
       });
       reachPinsRef.current = [];
     };
-  }, [reachLinks, linksVisible, mapReady]);
+  }, [reachLinks, shopPins, linksVisible, mapReady]);
 
   // Sync isochrone polygon layers
   useEffect(() => {
