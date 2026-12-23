@@ -30,6 +30,15 @@ it('shows a compared city on the map with the same time and needs, and closes th
   expect(useCompareStore.getState().open).toBe(false);
 });
 
+it('keeps the selected block when that city is already on the map', () => {
+  useCityStore.getState().setCity(LONDON);
+  useReachStore.setState({ enabled: true, selectedCell: '89195da49b7ffff' });
+
+  showOnMap(LONDON, { minutes: 10, needs: ['sm'] });
+
+  expect(useReachStore.getState()).toMatchObject({ enabled: true, selectedCell: '89195da49b7ffff' });
+});
+
 it('turns off whatever Everyday reach cannot share the map with', () => {
   const { layers, setLayers } = useLayerStore.getState();
   setLayers({ ...layers, heatmap: true });
