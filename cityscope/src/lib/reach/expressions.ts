@@ -17,29 +17,23 @@ export function classOf(missing: number): ReachClass {
   return missing === 1 ? 'oneMissing' : 'twoPlusMissing';
 }
 
-/** The same count as `missingCount`, evaluated by Mapbox from each feature's properties. */
-export function missingCountExpression(needs: readonly NeedId[], minutes: number, k: number): ExpressionSpecification {
-  const terms = needs.map((id) => ['case', ['<=', ['get', id], minutes * k], 0, 1] as ExpressionSpecification);
-  return terms.length === 1 ? terms[0] : (['+', ...terms] as ExpressionSpecification);
-}
-
 /**
  * The class read from feature state (the missing count capped at two, see
  * `missingClasses`), so a recolour never touches the paint property.
  */
-export const MISSING_FROM_STATE: ExpressionSpecification = ['coalesce', ['feature-state', 'missing'], 0];
+const MISSING_FROM_STATE: ExpressionSpecification = ['coalesce', ['feature-state', 'missing'], 0];
 
-export function reachColourExpression(missing: ExpressionSpecification): ExpressionSpecification {
-  return ['step', missing, REACH_CLASS.allMet, 1, REACH_CLASS.oneMissing, 2, REACH_CLASS.twoPlusMissing];
+export function reachColourExpression(): ExpressionSpecification {
+  return ['step', MISSING_FROM_STATE, REACH_CLASS.allMet, 1, REACH_CLASS.oneMissing, 2, REACH_CLASS.twoPlusMissing];
 }
 
 /** Like the flat colour, but a selected column is drawn in the you colour. */
-export function reachExtrusionColourExpression(missing: ExpressionSpecification): ExpressionSpecification {
+export function reachExtrusionColourExpression(): ExpressionSpecification {
   return [
     'case',
     ['boolean', ['feature-state', 'selected'], false],
     REACH_SELECTION.line,
-    reachColourExpression(missing),
+    reachColourExpression(),
   ];
 }
 

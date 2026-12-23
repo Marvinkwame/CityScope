@@ -22,9 +22,9 @@ it('knows how tall the map draws a building at any zoom', () => {
 });
 
 it('asks for a closer look only when 3D buildings are wanted and out of range', () => {
-  const wanted = { is3D: true, buildingsOn: true, reachOn: false, zoomedIn: false };
+  const wanted = { is3D: true, buildingsOn: true, blocksOn: false, zoomedIn: false };
   expect(buildingsHint(wanted)).toBe('Zoom in to see buildings in 3D');
-  for (const change of [{ is3D: false }, { buildingsOn: false }, { reachOn: true }, { zoomedIn: true }]) {
+  for (const change of [{ is3D: false }, { buildingsOn: false }, { blocksOn: true }, { zoomedIn: true }]) {
     expect(buildingsHint({ ...wanted, ...change })).toBeNull();
   }
 });

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
-import type { ExpressionSpecification } from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import Box from '@mui/material/Box';
 import { useLayerStore } from '../store/layerStore';
@@ -12,6 +11,7 @@ import { useHeatmapStore } from '../store/heatmapStore';
 import { useRouteStore } from '../store/routeStore';
 import { useGeoSearchStore } from '../store/geoSearchStore';
 import { useReachStore } from '../store/reachStore';
+import { useClockStore } from '../store/clockStore';
 import { resetForCityChange } from '../lib/cityChange';
 import { isHydrating } from '../lib/shareState';
 import { BUILDINGS_FROM_ZOOM, BUILDING_RISE, STANDING_BUILDINGS } from '../lib/buildings3d';
@@ -22,12 +22,9 @@ import { answerBeforeId, contextBeforeId, reachBeforeId } from '../lib/layerOrde
 import { workAsTilesArrive } from '../lib/tileWork';
 import { createBuildingBlocks } from '../lib/reach/buildings';
 import type { BuildingBlocks } from '../lib/reach/buildings';
-import { REACH_RECOLOUR } from '../lib/reach/config';
 import { POPULATION_CREDIT } from '../lib/reach/copy';
 import {
-  MISSING_FROM_STATE,
   columnHeight,
-  missingCountExpression,
   paintedBuildingColourExpression,
   reachColourExpression,
   reachExtrusionColourExpression,
@@ -37,8 +34,8 @@ import {
 import { reachLayerVisibility, reachPickLayers } from '../lib/reach/layerVisibility';
 import type { ReachPick } from '../lib/reach/layerVisibility';
 import { cellCentre, linkLines, pinPositions } from '../lib/reach/card';
-import { changedBlocks, columnsFor, missingClasses } from '../lib/reach/summary';
-import type { NeedId, ReachPayload } from '../lib/reach/model';
+import { changedBlocks } from '../lib/reach/summary';
+import type { ReachPayload } from '../lib/reach/model';
 import MapboxDraw from '@mapbox/mapbox-gl-draw';
 import { useDrawStore } from '../store/drawStore';
 import type { PolygonGeometry } from '../store/drawStore';
@@ -48,7 +45,7 @@ import { useRoute } from '../hooks/useRoute';
 import { useDistricts } from '../hooks/useDistricts';
 import { usePois } from '../hooks/usePois';
 import { useIsochrone } from '../hooks/useIsochrone';
-import { useReachPayload } from '../hooks/useReachPayload';
+import { useMapBlocks } from '../hooks/useMapBlocks';
 import { useReachCard } from '../hooks/useReachCard';
 import {
   ROAD_LAYER_FILTER,
@@ -130,24 +127,14 @@ function setLayerVisibility(
 }
 
 /**
- * The plain 3D buildings hide while everyday reach is on: its columns stand
- * alone, then give way to the same buildings in the reach colours. That follows
- * the switch alone, so the payload's readiness, which a store read
- * cannot see, doesn't matter here.
+ * The plain 3D buildings hide while the coloured blocks are on: the columns
+ * stand alone, then give way to the same buildings in the blocks' colours.
  */
-function reachHidesBuildings(): boolean {
-  return reachLayerVisibility({
-    enabled: useReachStore.getState().enabled,
-    ready: false,
-    is3D: useMapStore.getState().is3D,
-    buildingsOn: useLayerStore.getState().layers.buildings,
-  }).hideBuildingExtrusion;
-}
-
 function applyLayerVisibility(
   map: mapboxgl.Map,
   roadLayerIds: string[],
   buildingLayerIds: string[],
+  blocksOn: boolean,
 ) {
   const currentLayers = useLayerStore.getState().layers;
   setLayerVisibility(map, roadLayerIds, currentLayers.roads);
@@ -155,7 +142,7 @@ function applyLayerVisibility(
   setLayerVisibility(
     map,
     [BUILDING_EXTRUSION_LAYER_ID],
-    currentLayers.buildings && !reachHidesBuildings(),
+    currentLayers.buildings && !blocksOn,
   );
   setLayerVisibility(
     map,
@@ -180,7 +167,7 @@ function getQueryableLayers(
   return queryLayers;
 }
 
-function addExtrusionLayer(map: mapboxgl.Map) {
+function addExtrusionLayer(map: mapboxgl.Map, blocksOn: boolean) {
   if (map.getLayer(BUILDING_EXTRUSION_LAYER_ID)) return;
 
   map.addLayer({
@@ -200,7 +187,7 @@ function addExtrusionLayer(map: mapboxgl.Map) {
   });
 
   const buildingsVisible = useLayerStore.getState().layers.buildings;
-  if (!buildingsVisible || reachHidesBuildings()) {
+  if (!buildingsVisible || blocksOn) {
     map.setLayoutProperty(BUILDING_EXTRUSION_LAYER_ID, 'visibility', 'none');
   }
 }
@@ -277,18 +264,6 @@ function addDistrictLayers(map: mapboxgl.Map, data: GeoJSON.FeatureCollection) {
 
 const EMPTY_COLLECTION: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
-/**
- * The per-block count of chosen needs out of reach, which the block colours
- * step on: read from feature state, which a recolour rewrites block by block, or
- * worked out by Mapbox from each block's metres, which a recolour replaces as a
- * paint property (see `REACH_RECOLOUR`).
- */
-function reachMissing(needs: readonly NeedId[], minutes: number, k: number): ExpressionSpecification {
-  return REACH_RECOLOUR === 'feature-state'
-    ? MISSING_FROM_STATE
-    : missingCountExpression(needs, minutes, k);
-}
-
 /** Mapbox's own buildings, whose feature state carries the reach colours. */
 const BUILDINGS = { source: 'composite', sourceLayer: 'building' } as const;
 
@@ -314,6 +289,11 @@ function drawnFeatureAt(
   });
   const front = drawnHit(drawn, (altitude) => map.unproject(point, altitude).toArray());
   return front === null ? undefined : hits[front];
+}
+
+/** Whether clicks are for the blocks. They are even in a city with none to click. */
+function blockViewOn(): boolean {
+  return useReachStore.getState().enabled || useClockStore.getState().enabled;
 }
 
 /** The H3 id of the reach block under a point, or null when there is none. */
@@ -343,12 +323,9 @@ function reachCellAt(
   return null;
 }
 
-/** What the reach blocks' colours were last worked out for. */
+/** The colours the blocks have on the map. */
 interface ReachColouredFor {
   payload: ReachPayload;
-  needs: readonly NeedId[];
-  minutes: number;
-  k: number;
   /** Each block's class, which its buildings carry too. */
   classes: Uint8Array;
 }
@@ -371,7 +348,7 @@ function reachIndexByCell(payload: ReachPayload | undefined): ReadonlyMap<string
   return index;
 }
 
-function addReachLayers(map: mapboxgl.Map, data: GeoJSON.FeatureCollection, k: number) {
+function addReachLayers(map: mapboxgl.Map, data: GeoJSON.FeatureCollection) {
   if (map.getSource(REACH_SOURCE_ID)) return;
 
   // The data carries numeric feature ids (see reachSourceData). The
@@ -384,8 +361,6 @@ function addReachLayers(map: mapboxgl.Map, data: GeoJSON.FeatureCollection, k: n
 
   // Beneath the district outlines and any analysis result (see lib/layerOrder.ts).
   const beforeId = reachBeforeId(map.getStyle().layers);
-  const { needs, minutes } = useReachStore.getState();
-  const missing = reachMissing(needs, minutes, k);
   const paint = reachPaint({
     is3D: useMapStore.getState().is3D,
     buildingsOn: useLayerStore.getState().layers.buildings,
@@ -397,7 +372,7 @@ function addReachLayers(map: mapboxgl.Map, data: GeoJSON.FeatureCollection, k: n
       type: 'fill',
       source: REACH_SOURCE_ID,
       paint: {
-        'fill-color': reachColourExpression(missing),
+        'fill-color': reachColourExpression(),
         'fill-opacity': paint.fillOpacity,
         // Antialiased edges show as hairline seams between neighbouring hexagons.
         'fill-antialias': false,
@@ -419,7 +394,7 @@ function addReachLayers(map: mapboxgl.Map, data: GeoJSON.FeatureCollection, k: n
       paint: {
         // Gold while selected, read from feature state, so a selection never
         // touches the paint.
-        'fill-extrusion-color': reachExtrusionColourExpression(missing),
+        'fill-extrusion-color': reachExtrusionColourExpression(),
         'fill-extrusion-height': reachHeightExpression(),
         'fill-extrusion-vertical-scale': paint.columnScale,
         'fill-extrusion-opacity': paint.columnOpacity,
@@ -501,13 +476,13 @@ function MapView() {
   // The feature id (index) of the block that carries the `selected` feature
   // state, so the next selection can clear it.
   const reachSelectedIdRef = useRef<number | null>(null);
-  // The payload the reach source holds, and what its colours were worked out
-  // for, so turning reach back on redoes neither when nothing changed meanwhile.
+  // The payload the reach source holds, and the colours its blocks have, so
+  // turning a view back on redoes neither when nothing changed meanwhile.
   const reachSourcePayloadRef = useRef<ReachPayload | null>(null);
   const reachColouredForRef = useRef<ReachColouredFor | null>(null);
   // Which of that payload's blocks each building stands in.
   const reachBuildingsRef = useRef<BuildingBlocks | null>(null);
-  // The category pins at the ends of the block's lines, each with its root's disposer.
+  // The category pins for the selected block, each with its root's disposer.
   const reachPinsRef = useRef<Array<{ marker: mapboxgl.Marker; dispose: () => void }>>([]);
   const [mapReady, setMapReady] = useState(false);
 
@@ -533,15 +508,26 @@ function MapView() {
   const reachMinutes = useReachStore((s) => s.minutes);
   const reachNeeds = useReachStore((s) => s.needs);
   const reachSelectedCell = useReachStore((s) => s.selectedCell);
-  const { data: reachPayload, availability: reachAvailability } = useReachPayload();
-  const reachReady = reachAvailability === 'ready';
-  // The columns the colours come from, shared with the panel; the map never needs the headline.
-  const reachColumns = useMemo(() => (reachPayload ? columnsFor(reachPayload.features) : undefined), [reachPayload]);
+  // The blocks and their colours, for Everyday reach or the clock, whichever is on.
+  const {
+    on: blocksOn,
+    ready: blocksReady,
+    payload: reachPayload,
+    classes: blockClasses,
+    pins: shopPins,
+  } = useMapBlocks();
+  // For the code that Mapbox's own events run. Kept current by the first effect
+  // below, so that every later one reads today's value.
+  const blocksOnRef = useRef(blocksOn);
   const reachK = reachPayload?.meta.metresPerMinute;
   const { data: reachCard } = useReachCard();
   // Once per payload: the source's data with numeric ids, and each block's id by H3 id.
   const reachSource = useMemo(() => (reachPayload ? reachSourceData(reachPayload) : null), [reachPayload]);
   const reachIndex = useMemo(() => reachIndexByCell(reachPayload), [reachPayload]);
+
+  useEffect(() => {
+    blocksOnRef.current = blocksOn;
+  }, [blocksOn]);
 
   // Initialize map
   useEffect(() => {
@@ -611,10 +597,10 @@ function MapView() {
         .filter((l) => BUILDING_LAYER_FILTER(l.id))
         .map((l) => l.id);
 
-      applyLayerVisibility(map, roadLayerIdsRef.current, buildingLayerIdsRef.current);
+      applyLayerVisibility(map, roadLayerIdsRef.current, buildingLayerIdsRef.current, blocksOnRef.current);
 
       if (useMapStore.getState().is3D) {
-        addExtrusionLayer(map);
+        addExtrusionLayer(map, blocksOnRef.current);
         map.easeTo({ pitch: 60, bearing: -20, duration: 1000 });
         map.setLight({ anchor: 'viewport', color: '#fff', intensity: 0.4 });
       }
@@ -643,9 +629,9 @@ function MapView() {
           return;
         }
 
-        // Everyday reach intercepts all clicks: select the block under the
-        // pointer, and a click off every block clears the selection
-        if (useReachStore.getState().enabled) {
+        // Everyday reach and the clock intercept all clicks: select the block
+        // under the pointer, and a click off every block clears the selection
+        if (blockViewOn()) {
           const cell = reachCellAt(map, e.point, reachBuildingsRef.current, reachSourcePayloadRef.current);
           useReachStore.getState().selectCell(cell);
           return;
@@ -720,8 +706,8 @@ function MapView() {
           return;
         }
 
-        // Everyday reach: pointer over a block, the default cursor elsewhere
-        if (useReachStore.getState().enabled) {
+        // Everyday reach and the clock: pointer over a block, the default cursor elsewhere
+        if (blockViewOn()) {
           const cell = reachCellAt(map, e.point, reachBuildingsRef.current, reachSourcePayloadRef.current);
           map.getCanvas().style.cursor = cell ? 'pointer' : '';
           return;
@@ -808,7 +794,7 @@ function MapView() {
       source.setData(districtsData);
     } else {
       addDistrictLayers(map, districtsData);
-      applyLayerVisibility(map, roadLayerIdsRef.current, buildingLayerIdsRef.current);
+      applyLayerVisibility(map, roadLayerIdsRef.current, buildingLayerIdsRef.current, blocksOnRef.current);
     }
   }, [districtsData, mapReady]);
 
@@ -882,16 +868,16 @@ function MapView() {
     }
   }, [poisData, mapReady]);
 
-  // Sync layer visibility. Re-runs on the reach switch too, which hides the 3D
-  // buildings while it is on and brings them back when it goes off.
+  // Sync layer visibility. Re-runs with the coloured blocks too, which hide the
+  // plain 3D buildings while they are on.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
-    applyLayerVisibility(map, roadLayerIdsRef.current, buildingLayerIdsRef.current);
+    applyLayerVisibility(map, roadLayerIdsRef.current, buildingLayerIdsRef.current, blocksOn);
     if (!layers.heatmap) {
       useHeatmapStore.getState().setClickOrigin(null);
     }
-  }, [layers, reachEnabled, mapReady]);
+  }, [layers, blocksOn, mapReady]);
 
   // Sync 3D mode
   useEffect(() => {
@@ -900,7 +886,7 @@ function MapView() {
 
     if (is3D) {
       map.easeTo({ pitch: 60, bearing: -20, duration: 1000 });
-      addExtrusionLayer(map);
+      addExtrusionLayer(map, blocksOnRef.current);
       map.setLight({ anchor: 'viewport', color: '#fff', intensity: 0.4 });
     } else {
       map.easeTo({ pitch: 0, bearing: 0, duration: 1000 });
@@ -909,14 +895,14 @@ function MapView() {
     }
   }, [is3D, mapReady]);
 
-  // Everyday reach: add the blocks and the selected-block outline once a payload
-  // is there, or swap in a new city's blocks. Only while reach is on: a city
+  // Add the blocks and the selected-block outline once a payload is there, or
+  // swap in a new city's blocks. Only while a view that colours them is on: a city
   // change while it is off posts nothing to the worker, and the swap happens
   // when it is next turned on. Every layer starts hidden; the visibility effect
   // below shows them.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapReady || !reachEnabled || !reachPayload || !reachSource) return;
+    if (!map || !mapReady || !blocksOn || !reachPayload || !reachSource) return;
     if (reachSourcePayloadRef.current === reachPayload) return;
 
     const source = map.getSource(REACH_SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
@@ -925,62 +911,37 @@ function MapView() {
       // blocks their colours and move the selection.
       source.setData(reachSource);
     } else {
-      addReachLayers(map, reachSource, reachPayload.meta.metresPerMinute);
+      addReachLayers(map, reachSource);
     }
     // The buildings start again too: the old blocks' numbers mean nothing here.
     map.removeFeatureState(BUILDINGS);
     reachBuildingsRef.current = createBuildingBlocks(reachPayload.features);
     reachSourcePayloadRef.current = reachPayload;
-  }, [reachPayload, reachSource, reachEnabled, mapReady]);
+  }, [reachPayload, reachSource, blocksOn, mapReady]);
 
-  // Recolour the blocks for the chosen time and needs, a new payload or its
-  // speed k, while reach is on. Never on a selection change: either path
-  // restyles every block. Runs after the effect above, so the source exists.
+  // Recolour the blocks when their classes or the payload change. Runs after
+  // the effect above, so the source exists.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapReady || !reachEnabled || !reachPayload || !reachColumns || reachK === undefined) return;
+    if (!map || !mapReady || !reachPayload || !blockClasses) return;
     if (!map.getSource(REACH_SOURCE_ID)) return;
     const last = reachColouredForRef.current;
-    if (
-      last &&
-      last.payload === reachPayload &&
-      last.needs === reachNeeds &&
-      last.minutes === reachMinutes &&
-      last.k === reachK
-    ) {
-      return;
-    }
 
     // Only the blocks whose colour class changed are written, since Mapbox
     // re-evaluates the paint of every feature whose state is set. The classes
     // follow the payload's block order, and block i's feature id is i. A new
     // city's blocks are all written, which overwrites a previous city's states on
     // the same ids.
-    const classes = missingClasses(reachColumns, reachNeeds, reachMinutes, reachK);
-    const changed = changedBlocks(last?.payload === reachPayload ? last.classes : null, classes);
-    if (REACH_RECOLOUR === 'feature-state') {
-      // Feature state restyles without reloading tiles.
-      for (const i of changed) {
-        map.setFeatureState({ source: REACH_SOURCE_ID, id: i }, { missing: classes[i] });
-      }
-    } else {
-      // A data-driven paint change reloads every tile of the source. Mapbox
-      // skips an unchanged value, so the first run after creation costs nothing.
-      const missing = missingCountExpression(reachNeeds, reachMinutes, reachK);
-      map.setPaintProperty(REACH_FILL_LAYER_ID, 'fill-color', reachColourExpression(missing));
-      map.setPaintProperty(
-        REACH_EXTRUSION_LAYER_ID,
-        'fill-extrusion-color',
-        reachExtrusionColourExpression(missing),
-      );
-    }
+    const changed = changedBlocks(last?.payload === reachPayload ? last.classes : null, blockClasses);
     for (const i of changed) {
+      // Feature state restyles without reloading tiles.
+      map.setFeatureState({ source: REACH_SOURCE_ID, id: i }, { missing: blockClasses[i] });
       for (const id of reachBuildingsRef.current?.inBlocks([i]) ?? []) {
-        map.setFeatureState({ ...BUILDINGS, id }, { missing: classes[i] });
+        map.setFeatureState({ ...BUILDINGS, id }, { missing: blockClasses[i] });
       }
     }
-    reachColouredForRef.current = { payload: reachPayload, needs: reachNeeds, minutes: reachMinutes, k: reachK, classes };
-  }, [reachPayload, reachColumns, reachNeeds, reachMinutes, reachK, reachEnabled, mapReady]);
+    reachColouredForRef.current = { payload: reachPayload, classes: blockClasses };
+  }, [reachPayload, blockClasses, mapReady]);
 
   // Outline the selected block on its own one-block source, and turn its column
   // and buildings gold through feature state. Neither touches the blocks' filter or paint, so a
@@ -1020,13 +981,13 @@ function MapView() {
     reachSelectedIdRef.current = next;
   }, [reachSelectedCell, reachPayload, reachIndex, mapReady]);
 
-  // Show the reach layers for the switch, the payload, 3D and Buildings: the flat
+  // Show the reach layers for the view, the payload, 3D and Buildings: the flat
   // fill in 2D, the columns in 3D, and the real buildings in their place up close.
   // Mapbox skips an unchanged value, so a re-run reloads nothing.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
-    const visible = reachLayerVisibility({ enabled: reachEnabled, ready: reachReady, is3D, buildingsOn });
+    const visible = reachLayerVisibility({ enabled: blocksOn, ready: blocksReady, is3D, buildingsOn });
     setLayerVisibility(map, [REACH_FILL_LAYER_ID], visible.fill);
     setLayerVisibility(map, [REACH_EXTRUSION_LAYER_ID], visible.extrusion);
     setLayerVisibility(map, [REACH_BUILDINGS_LAYER_ID], visible.painted);
@@ -1041,11 +1002,11 @@ function MapView() {
     map.setPaintProperty(REACH_EXTRUSION_LAYER_ID, 'fill-extrusion-vertical-scale', paint.columnScale);
     map.setPaintProperty(REACH_EXTRUSION_LAYER_ID, 'fill-extrusion-opacity', paint.columnOpacity);
     map.setLayerZoomRange(REACH_EXTRUSION_LAYER_ID, 0, paint.columnMaxZoom);
-  }, [reachEnabled, reachReady, is3D, buildingsOn, mapReady]);
+  }, [blocksOn, blocksReady, is3D, buildingsOn, mapReady]);
 
   const { selection: linksVisible, painted: buildingsPainted } = reachLayerVisibility({
-    enabled: reachEnabled,
-    ready: reachReady,
+    enabled: blocksOn,
+    ready: blocksReady,
     is3D,
     buildingsOn,
   });
@@ -1133,13 +1094,19 @@ function MapView() {
     }
   }, [reachLinks, linksVisible, mapReady]);
 
-  // One category pin per line end, removed and disposed on every change and on unmount.
+  // One category pin per line end, or per shop the clock names for the block,
+  // removed and disposed on every change and on unmount.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapReady || !linksVisible || !reachLinks) return;
+    if (!map || !mapReady || !linksVisible) return;
 
-    const pins = pinPositions(reachLinks).map(({ category, lngLat }) => {
-      const { element, dispose } = createCategoryPin(category);
+    const places = reachLinks
+      ? pinPositions(reachLinks).map(({ category, lngLat }) => ({ lngLat, pin: createCategoryPin(category) }))
+      : shopPins.map(({ lngLat, name, open }) => ({
+          lngLat,
+          pin: createCategoryPin('supermarket', { label: `${name}, ${open ? 'open' : 'closed'}`, muted: !open }),
+        }));
+    const pins = places.map(({ lngLat, pin: { element, dispose } }) => {
       const marker = new mapboxgl.Marker({ element }).setLngLat(lngLat).addTo(map);
       return { marker, dispose };
     });
@@ -1152,7 +1119,7 @@ function MapView() {
       });
       reachPinsRef.current = [];
     };
-  }, [reachLinks, linksVisible, mapReady]);
+  }, [reachLinks, shopPins, linksVisible, mapReady]);
 
   // Sync isochrone polygon layers
   useEffect(() => {

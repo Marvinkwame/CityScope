@@ -15,7 +15,6 @@ describe('reachLayerVisibility', () => {
         extrusion: false,
         painted: false,
         selection: true,
-        hideBuildingExtrusion: true,
       });
     }
   });
@@ -26,7 +25,6 @@ describe('reachLayerVisibility', () => {
       extrusion: true,
       painted: true,
       selection: true,
-      hideBuildingExtrusion: true,
     });
   });
 
@@ -36,16 +34,12 @@ describe('reachLayerVisibility', () => {
       extrusion: true,
       painted: false,
       selection: true,
-      hideBuildingExtrusion: true,
     });
   });
 
-  it('shows nothing and hides no buildings when off', () => {
-    expect(reachLayerVisibility({ ...ON, enabled: false })).toEqual({ ...HIDDEN, hideBuildingExtrusion: false });
-  });
-
-  it('hides the plain 3D buildings as soon as it is on, before its own layers are ready', () => {
-    expect(reachLayerVisibility({ ...ON, ready: false })).toEqual({ ...HIDDEN, hideBuildingExtrusion: true });
+  it('shows nothing when off, or before the blocks have arrived', () => {
+    expect(reachLayerVisibility({ ...ON, enabled: false })).toEqual(HIDDEN);
+    expect(reachLayerVisibility({ ...ON, ready: false })).toEqual(HIDDEN);
   });
 });
 

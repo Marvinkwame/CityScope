@@ -20,7 +20,7 @@ export interface SearchResult {
 }
 
 /** A binary min-heap on (dist, rank, node) held in parallel typed arrays. */
-class Heap {
+export class Heap {
   private dists: Float64Array;
   private ranks: Int32Array;
   private nodes: Int32Array;

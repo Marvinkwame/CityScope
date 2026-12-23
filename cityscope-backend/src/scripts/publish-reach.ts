@@ -350,6 +350,7 @@ function printReport(city: CityConfig, result: Published): void {
       `(${((result.compressedBytes / result.rawBytes) * 100).toFixed(1)}% of raw)`,
   );
   console.log(`ETag: ${result.etag}`);
+  console.log(`After a rebuild, the opening hours are gone too. Run: npm run hours:build -- ${city.id}`);
 }
 
 async function main(): Promise<void> {

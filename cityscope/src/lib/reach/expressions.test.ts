@@ -3,10 +3,8 @@ import { parseColour } from '../../test/contrast';
 import { paintAt } from '../../test/mapboxEngine';
 import { REACH_CLASS, REACH_FILL_OPACITY, REACH_GROUND_TINT, REACH_SELECTION, ROLE, SURFACE } from '../../theme';
 import {
-  MISSING_FROM_STATE,
   classOf,
   missingCount,
-  missingCountExpression,
   paintedBuildingColourExpression,
   reachColourExpression,
   reachExtrusionColourExpression,
@@ -46,10 +44,6 @@ function evaluate(expr: unknown, props: Record<string, Val>, state: State): Val 
       for (let i = 0; i + 1 < args.length; i += 2) if (ev(args[i]) === true) return ev(args[i + 1]);
       return ev(args[args.length - 1]);
     }
-    case '<=':
-      return (ev(args[0]) as number) <= (ev(args[1]) as number);
-    case '+':
-      return args.reduce<number>((s, a) => s + (ev(a) as number), 0);
     case '*':
       return args.reduce<number>((s, a) => s * (ev(a) as number), 1);
     case 'step': {
@@ -116,25 +110,17 @@ describe('reachPaint', () => {
 });
 
 describe('reach expressions', () => {
-  it('builds a single-need expression without a sum', () => {
-    expect(missingCountExpression(['ph'], 15, 62.5)).toEqual(['case', ['<=', ['get', 'ph'], 937.5], 0, 1]);
-  });
-
-  it('colours every fixture block exactly as classOf(missingCount) does, from properties or from state', () => {
+  it('colours every fixture block as classOf(missingCount) says, from its feature state', () => {
     for (const needs of [NEED_IDS, ['sm', 'st'], ['pk']] as const)
       for (const props of FIXTURE_PROPS) {
         const want = REACH_CLASS[classOf(missingCount(props, needs, 10, 66.5))];
-        expect(evaluate(reachColourExpression(missingCountExpression(needs, 10, 66.5)), props, {})).toBe(want);
-        expect(
-          evaluate(reachColourExpression(MISSING_FROM_STATE), props, {
-            missing: missingCount(props, needs, 10, 66.5),
-          }),
-        ).toBe(want);
+        const missing = missingCount(props, needs, 10, 66.5);
+        expect(evaluate(reachColourExpression(), props, { missing })).toBe(want);
       }
   });
 
   it('draws a column in the you colour only while it is selected', () => {
-    const expr = reachExtrusionColourExpression(MISSING_FROM_STATE);
+    const expr = reachExtrusionColourExpression();
     expect(evaluate(expr, A, { selected: true })).toBe(ROLE.you);
     expect(evaluate(expr, A, {})).toBe(REACH_CLASS.allMet);
   });

@@ -4,6 +4,7 @@ import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
 import { useServerStatus } from '../hooks/useServerStatus';
+import { useClockStore } from '../store/clockStore';
 import { useUIStore } from '../store/uiStore';
 import { INK_1, MONO, ROLE } from '../theme';
 import PulseDot from './PulseDot';
@@ -13,10 +14,13 @@ const SHOW_AFTER_MS = 1500;
 
 /**
  * The cold-start status for visitors who don't see the welcome card. While
- * the card is open it shows the same status itself, so the pill stays away.
+ * the card is open it shows the same status itself, so the pill stays away. It
+ * also gives way to the open supermarkets bar, which says what it waits for in
+ * the pill's own place.
  */
 function ServerStatusPill() {
   const welcomeOpen = useUIStore((s) => s.welcomeOpen);
+  const clockOn = useClockStore((s) => s.enabled);
   const { status, retry } = useServerStatus();
   const [slow, setSlow] = useState(false);
 
@@ -29,7 +33,7 @@ function ServerStatusPill() {
     return () => clearTimeout(timer);
   }, [status]);
 
-  if (welcomeOpen || status === 'ready') return null;
+  if (welcomeOpen || clockOn || status === 'ready') return null;
   if (status === 'waking' && !slow) return null;
 
   return (

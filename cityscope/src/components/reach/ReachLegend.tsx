@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { legendNote } from '../../lib/reach/copy';
-import { reachLegend } from '../../lib/reach/expressions';
 import { QUIET_TEXT, REACH_FILL_OPACITY, SURFACE } from '../../theme';
 import SectionLabel from '../results/SectionLabel';
 import BlockSwatch from './BlockSwatch';
@@ -17,7 +16,7 @@ function Entry({ label, children }: { label: string; children: ReactNode }) {
 }
 
 interface ReachLegendProps {
-  needCount: number;
+  entries: readonly { label: string; colour: string }[];
   is3D: boolean;
   buildingsOn: boolean;
 }
@@ -28,7 +27,7 @@ interface ReachLegendProps {
  * In 3D it also says what height means and, where real buildings take the
  * colours, what a grey one is.
  */
-function ReachLegend({ needCount, is3D, buildingsOn }: ReachLegendProps) {
+function ReachLegend({ entries, is3D, buildingsOn }: ReachLegendProps) {
   const title = 'Blocks on the map';
   const note = legendNote({ is3D, buildingsOn });
   return (
@@ -50,8 +49,8 @@ function ReachLegend({ needCount, is3D, buildingsOn }: ReachLegendProps) {
           borderRadius: '6px',
         }}
       >
-        {reachLegend(needCount).map(({ cls, label, colour }) => (
-          <Entry key={cls} label={label}>
+        {entries.map(({ label, colour }) => (
+          <Entry key={label} label={label}>
             <BlockSwatch colour={colour} opacity={REACH_FILL_OPACITY} />
           </Entry>
         ))}

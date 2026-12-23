@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { encodeState, decodeState, effectiveReach, type ShareReach, type ShareState } from './shareCodec';
+import {
+  encodeState,
+  decodeState,
+  effectiveClock,
+  effectiveReach,
+  type ShareClock,
+  type ShareReach,
+  type ShareState,
+} from './shareCodec';
 
 const base: ShareState = {
   v: 1,
@@ -145,6 +153,39 @@ describe('shareCodec reach entry', () => {
     expect(effectiveReach({ ...base, reach: R, tool: iso })).toBeUndefined();
     expect(effectiveReach({ ...base, reach: R, layers: { ...base.layers, heatmap: true } })).toBeUndefined();
     expect(effectiveReach({ ...base, reach: R })).toEqual(R);
+  });
+});
+
+describe('shareCodec clock entry', () => {
+  const C: ShareClock = { s: 316, t: 15, c: '891f1d48947ffff' };
+  const decoded = (entry: unknown) => decodeState(raw({ ...base, clock: entry }));
+
+  it('round-trips a time with a block', () => {
+    expect(decoded(C)).toEqual({ ...base, clock: C });
+  });
+
+  it.each([
+    ['a time past the week', { ...C, s: 336 }],
+    ['a time before it', { ...C, s: -1 }],
+    ['a time between half hours', { ...C, s: 1.5 }],
+    ['a time that is text', { ...C, s: '5' }],
+    ['no time', { t: 15 }],
+    ['a walk nobody offers', { ...C, t: 7 }],
+    ['no object at all', 316],
+  ])('drops only the clock when it has %s', (_what, entry) => {
+    expect(decoded(entry)).toEqual(base);
+  });
+
+  it('drops only c when it is not a block', () => {
+    expect(decoded({ ...C, c: 'x' })).toEqual({ ...base, clock: { s: 316, t: 15 } });
+  });
+
+  it('lets a tool, the heatmap or Everyday reach win over it', () => {
+    const s: ShareState = { ...base, clock: C };
+    expect(effectiveClock(s)).toEqual(C);
+    expect(effectiveClock({ ...s, tool: { kind: 'draw', polygon } })).toBeUndefined();
+    expect(effectiveClock({ ...s, layers: { ...base.layers, heatmap: true } })).toBeUndefined();
+    expect(effectiveClock({ ...s, reach: { t: 10, n: ['sm'] } })).toBeUndefined();
   });
 });
 

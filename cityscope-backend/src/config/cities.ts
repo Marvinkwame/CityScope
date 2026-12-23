@@ -2,6 +2,8 @@ export interface CityConfig {
   id: string;
   name: string;
   country: string;
+  /** IANA name, so the app can open at the time it is in the city. */
+  timeZone: string;
   centerLng: number;
   centerLat: number;
   defaultZoom: number;
@@ -28,6 +30,7 @@ export const CITY_CONFIGS: CityConfig[] = [
     id: 'berlin',
     name: 'Berlin',
     country: 'Germany',
+    timeZone: 'Europe/Berlin',
     centerLng: 13.405,
     centerLat: 52.52,
     defaultZoom: 12,
@@ -40,6 +43,7 @@ export const CITY_CONFIGS: CityConfig[] = [
     id: 'london',
     name: 'London',
     country: 'United Kingdom',
+    timeZone: 'Europe/London',
     centerLng: -0.1276,
     centerLat: 51.5074,
     defaultZoom: 11,
@@ -52,6 +56,7 @@ export const CITY_CONFIGS: CityConfig[] = [
     id: 'paris',
     name: 'Paris',
     country: 'France',
+    timeZone: 'Europe/Paris',
     centerLng: 2.3522,
     centerLat: 48.8566,
     defaultZoom: 13,
@@ -64,6 +69,7 @@ export const CITY_CONFIGS: CityConfig[] = [
     id: 'new-york',
     name: 'New York',
     country: 'United States',
+    timeZone: 'America/New_York',
     centerLng: -74.006,
     centerLat: 40.7128,
     defaultZoom: 11,
@@ -76,6 +82,7 @@ export const CITY_CONFIGS: CityConfig[] = [
     id: 'tokyo',
     name: 'Tokyo',
     country: 'Japan',
+    timeZone: 'Asia/Tokyo',
     centerLng: 139.6917,
     centerLat: 35.6895,
     defaultZoom: 11,
@@ -88,6 +95,7 @@ export const CITY_CONFIGS: CityConfig[] = [
     id: 'amsterdam',
     name: 'Amsterdam',
     country: 'Netherlands',
+    timeZone: 'Europe/Amsterdam',
     centerLng: 4.9041,
     centerLat: 52.3676,
     defaultZoom: 13,
@@ -100,6 +108,7 @@ export const CITY_CONFIGS: CityConfig[] = [
     id: 'munich',
     name: 'Munich',
     country: 'Germany',
+    timeZone: 'Europe/Berlin',
     centerLng: 11.582,
     centerLat: 48.1351,
     defaultZoom: 12,
@@ -112,6 +121,7 @@ export const CITY_CONFIGS: CityConfig[] = [
     id: 'sydney',
     name: 'Sydney',
     country: 'Australia',
+    timeZone: 'Australia/Sydney',
     centerLng: 151.2093,
     centerLat: -33.8688,
     defaultZoom: 12,

@@ -233,7 +233,7 @@ export function buildReachPayload(
  * The bytes that are stored and served, and their ETag. The ETag is strong: it
  * is taken from the compressed bytes, so it changes whenever those bytes do.
  */
-export function encodePayload(payload: ReachPayload): { body: Buffer; etag: string } {
+export function encodePayload(payload: object): { body: Buffer; etag: string } {
   const body = brotliCompressSync(Buffer.from(JSON.stringify(payload), 'utf8'), {
     params: { [constants.BROTLI_PARAM_QUALITY]: BROTLI_QUALITY },
   });

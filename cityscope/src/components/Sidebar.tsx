@@ -19,9 +19,12 @@ import RouteControls from './RouteControls';
 import DrawControls from './DrawControls';
 import LayerSwitchRow from './LayerSwitchRow';
 import ReachPanel from './reach/ReachPanel';
+import ClockPanel from './clock/ClockPanel';
 import { AMBER, CYAN, MONO, DISPLAY, PANEL_GRADIENT, QUIET_TEXT, ROLE, SURFACE, heatRampGradientCss } from '../theme';
 import { useUIStore } from '../store/uiStore';
+import { useClockStore } from '../store/clockStore';
 import { useReachStore } from '../store/reachStore';
+import { useClock } from '../hooks/useClock';
 import { useReachPayload } from '../hooks/useReachPayload';
 import { useZoomedIn } from '../hooks/useZoomedIn';
 import { useMapStore } from '../store/mapStore';
@@ -29,7 +32,7 @@ import { BUILDINGS_FROM_ZOOM, buildingsHint } from '../lib/buildings3d';
 import { formatLat, formatLng } from '../lib/coordinates';
 import { switchCaption } from '../lib/reach/copy';
 import { NAV_HEIGHT } from './Navbar';
-import { clearForReach, clearReach } from '../lib/viewExclusivity';
+import { clearForBlockView, clearBlockViews } from '../lib/viewExclusivity';
 
 const SIDEBAR_WIDTH = 296;
 /** Width of the edge handle that rides the panel's right edge. */
@@ -96,8 +99,10 @@ function Sidebar() {
   const selectedCity = useCityStore((s) => s.selectedCity);
   const is3D = useMapStore((s) => s.is3D);
   const reachOn = useReachStore((s) => s.enabled);
+  const { availability: clock } = useClock();
+  const blocksOn = reachOn || clock === 'loading' || clock === 'ready';
   const zoomedIn = useZoomedIn(BUILDINGS_FROM_ZOOM);
-  const buildingsCaption = buildingsHint({ is3D, buildingsOn: layers.buildings, reachOn, zoomedIn });
+  const buildingsCaption = buildingsHint({ is3D, buildingsOn: layers.buildings, blocksOn, zoomedIn });
 
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -154,7 +159,7 @@ function Sidebar() {
                     busy={id === 'heatmap' && poisFetching}
                     caption={id === 'buildings' ? buildingsCaption : null}
                     onChange={(next) => {
-                      if (id === 'heatmap' && next) clearReach();
+                      if (id === 'heatmap' && next) clearBlockViews();
                       toggleLayer(id);
                     }}
                   />
@@ -216,6 +221,7 @@ function Sidebar() {
               );
             })}
             <ReachLayerRow />
+            <ClockLayerRow />
           </List>
         </Module>
 
@@ -373,7 +379,7 @@ function ReachLayerRow() {
         caption={caption}
         onChange={(next) => {
           if (next) {
-            clearForReach();
+            clearForBlockView();
             setEnabled(true);
           } else {
             setEnabled(false);
@@ -383,6 +389,39 @@ function ReachLayerRow() {
       {/* Unmounted while off, so the panel's summary and effects only run with the layer on. */}
       <Collapse in={on} timeout={reduceMotion ? 0 : undefined} unmountOnExit>
         <ReachPanel />
+      </Collapse>
+    </>
+  );
+}
+
+/**
+ * The open supermarkets switch and its panel. A city without enough hours
+ * leaves it on: the bar says why, and the next city may have them.
+ */
+function ClockLayerRow() {
+  const on = useClockStore((s) => s.enabled);
+  const open = useClockStore((s) => s.open);
+  const { availability } = useClock();
+  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+
+  return (
+    <>
+      <LayerSwitchRow
+        label="Open supermarkets"
+        colour={ROLE.answer}
+        on={on}
+        busy={availability === 'loading'}
+        onChange={(next) => {
+          if (next) {
+            clearForBlockView();
+            open();
+          } else {
+            clearBlockViews();
+          }
+        }}
+      />
+      <Collapse in={on} timeout={reduceMotion ? 0 : undefined} unmountOnExit>
+        <ClockPanel />
       </Collapse>
     </>
   );

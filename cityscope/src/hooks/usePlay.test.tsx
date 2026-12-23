@@ -45,6 +45,18 @@ it('stops where it is when asked, and starts from the beginning again', () => {
   expect(shown).toEqual([5, 10, 5]);
 });
 
+it('steps through any list, as fast as it is told', () => {
+  const shown: string[] = [];
+  const { result } = renderHook(() => usePlay(['a', 'b', 'c'], (letter) => shown.push(letter), 600));
+  act(() => result.current.toggle());
+
+  pass(599);
+  expect(shown).toEqual(['a']);
+  pass(601);
+  expect(shown).toEqual(['a', 'b', 'c']);
+  expect(result.current.playing).toBe(false);
+});
+
 it('stops when the view closes', () => {
   const { shown, unmount } = play();
   unmount();

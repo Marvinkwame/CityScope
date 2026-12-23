@@ -12,10 +12,10 @@ import {
 } from '../../lib/reach/copy';
 import { REACH_NEEDS } from '../../lib/reach/model';
 import type { ReachMeta } from '../../lib/reach/model';
-import { BODY, MONO, QUIET_TEXT } from '../../theme';
+import { MONO, QUIET_TEXT } from '../../theme';
 import SectionLabel from '../results/SectionLabel';
+import { METHOD_TEXT_SX as TEXT_SX } from './panelStyles';
 
-const TEXT_SX = { fontFamily: BODY, fontSize: '0.7rem', lineHeight: 1.5, color: 'rgba(255,255,255,0.66)' } as const;
 const FIGURE_SX = { fontFamily: MONO, fontSize: '0.64rem', color: 'rgba(255,255,255,0.88)' } as const;
 
 function Part({ title, children }: { title: string; children: ReactNode }) {

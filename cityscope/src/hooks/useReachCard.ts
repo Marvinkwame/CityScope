@@ -51,6 +51,8 @@ export function useReachCard() {
       .then(([freshPayload, freshCard]) => {
         queryClient.setQueryData(['reach', cityId], freshPayload);
         queryClient.setQueryData(['reach-card', cityId, cell], freshCard);
+        // The clock keeps the blocks it was built with, so it has to look again too.
+        void queryClient.invalidateQueries({ queryKey: ['clock', cityId] });
       })
       .catch(() => {
         // Keep today's message; one attempt per key, no retry.

@@ -3,6 +3,7 @@ import DirectionsWalkIcon from '@mui/icons-material/DirectionsWalk';
 import HexagonOutlinedIcon from '@mui/icons-material/HexagonOutlined';
 import LocationCityIcon from '@mui/icons-material/LocationCity';
 import PentagonIcon from '@mui/icons-material/Pentagon';
+import StorefrontIcon from '@mui/icons-material/Storefront';
 import type { ShareState } from './shareCodec';
 
 export interface Example {
@@ -21,7 +22,9 @@ export interface Example {
  * 0.61 km², led by restaurants, cafes, bars and pubs. The Tokyo reach
  * example was chosen on a figure of 81% within 15 minutes of all six needs
  * (range 80–89%, measured 2026-11-06). Paris and London differ most at 10
- * minutes: 95% against 33% (measured 2026-12-22).
+ * minutes: 95% against 33% (measured 2026-12-22). On a Sunday at 14:00 at least
+ * 13% of Berliners can walk to an open supermarket within 15 minutes, against
+ * 96% on a Tuesday (measured 2026-12-23).
  */
 export const EXAMPLES: ReadonlyArray<Example> = [
   {
@@ -81,6 +84,20 @@ export const EXAMPLES: ReadonlyArray<Example> = [
       layers: { roads: true, buildings: true, districts: false, heatmap: false },
       is3D: true,
       reach: { t: 15, n: ['sm', 'ph', 'dr', 'sc', 'pk', 'st'] },
+    },
+  },
+  {
+    id: 'berlin-sunday',
+    title: 'Where can Berlin buy food on a Sunday?',
+    kicker: 'Berlin · opening hours',
+    icon: StorefrontIcon,
+    state: {
+      v: 1,
+      city: 'berlin',
+      view: { lng: 13.4, lat: 52.5, zoom: 10.6, bearing: -20, pitch: 60 },
+      layers: { roads: true, buildings: true, districts: false, heatmap: false },
+      is3D: true,
+      clock: { s: 316, t: 15 },
     },
   },
   {

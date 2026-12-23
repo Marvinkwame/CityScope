@@ -1,5 +1,8 @@
 import { cellToBoundary, cellToLatLng, latLngToCell } from 'h3-js';
 import type pg from 'pg';
+import { buildHoursFile } from '../lib/hoursFile.js';
+import type { HoursFile } from '../lib/hoursFile.js';
+import { readWeek } from '../lib/openingHours.js';
 import { buildReachPayload, encodePayload } from '../lib/reachPayload.js';
 import type { CalibrationRow, CellRow, NearestRow, ReachInfo, ReachPayload } from '../lib/reachPayload.js';
 
@@ -49,6 +52,19 @@ export function testvillePayload(): ReachPayload {
     streets: fetched,
   };
   return buildReachPayload(cells, TESTVILLE_METRES, TESTVILLE_CALIBRATION, info);
+}
+
+// The opening hours stored for Testville: its one supermarket, on its one block's walk.
+export function testvilleHours(): HoursFile {
+  return buildHoursFile({
+    city: TESTVILLE,
+    cityName: 'Testville',
+    timeZone: 'Europe/London',
+    hoursAsOf: BUILT_AT,
+    limitMetres: 1700,
+    shops: [{ name: 'Testville Market', lng: 0.002, lat: 0.002, week: readWeek('Mo-Sa 08:00-20:00') }],
+    near: [[{ shop: 0, metres: 400 }]],
+  });
 }
 
 // A square from (west, south) to (east, north), as WKT.
@@ -157,6 +173,14 @@ async function seedReach(client: pg.Client): Promise<void> {
     TESTVILLE,
     body,
     etag,
+    BUILT_AT,
+  ]);
+
+  const hours = encodePayload(testvilleHours());
+  await client.query('INSERT INTO reach_hours (city_id, body, etag, built_at) VALUES ($1, $2, $3, $4)', [
+    TESTVILLE,
+    hours.body,
+    hours.etag,
     BUILT_AT,
   ]);
 }

@@ -45,8 +45,8 @@ describe('clearStaleReach', () => {
 });
 
 describe('staleReachNotice', () => {
-  it('names the three steps to rerun, and the GP check for London only', () => {
-    expect(staleReachNotice('berlin')).toContain('reach:build, reach:calibrate and reach:publish for berlin');
+  it('names the four steps to rerun, and the GP check for London only', () => {
+    expect(staleReachNotice('berlin')).toContain('reach:build, reach:calibrate, reach:publish and hours:build for berlin');
     expect(staleReachNotice('berlin')).not.toContain('check-gp');
     expect(staleReachNotice('london')).toContain('reach:check-gp');
   });

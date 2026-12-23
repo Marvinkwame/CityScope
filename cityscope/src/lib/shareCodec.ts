@@ -1,5 +1,6 @@
 import type { TravelProfile } from '../store/isochroneStore';
 import type { PolygonGeometry } from '../store/drawStore';
+import { isSlot } from './clock/model';
 import { canonicalNeeds, isNeedId, isReachMinutes } from './reach/model';
 import type { NeedId, ReachMinutes } from './reach/model';
 
@@ -20,6 +21,13 @@ export interface ShareReach {
   c?: string;
 }
 
+/** Open supermarkets: the half hour of the week, the time limit, and the selected block if any. */
+export interface ShareClock {
+  s: number;
+  t: ReachMinutes;
+  c?: string;
+}
+
 /** Two cities compared over the map: their ids, the time limit and the chosen needs. */
 export interface ShareCompare {
   a: string;
@@ -36,12 +44,18 @@ export interface ShareState {
   is3D: boolean;
   tool?: ShareTool;
   reach?: ShareReach;
+  clock?: ShareClock;
   compare?: ShareCompare;
 }
 
 /** A tool or the heatmap owns the map, so a link carrying both shows them, not reach. */
 export function effectiveReach(state: ShareState): ShareReach | undefined {
   return state.tool || state.layers.heatmap ? undefined : state.reach;
+}
+
+/** The clock comes last: a link carrying a tool, the heatmap or Everyday reach too shows that instead. */
+export function effectiveClock(state: ShareState): ShareClock | undefined {
+  return state.tool || state.layers.heatmap || state.reach ? undefined : state.clock;
 }
 
 function toBase64Url(json: string): string {
@@ -136,6 +150,10 @@ function parseTool(v: unknown): ShareTool | undefined {
 /** Same test as the backend's isH3CellId: a resolution-9 H3 cell. */
 const H3_CELL = /^89[0-9a-f]{13}$/;
 
+function parseCell(c: unknown): { c?: string } {
+  return typeof c === 'string' && H3_CELL.test(c) ? { c } : {};
+}
+
 /** The time and needs a reach entry and a comparison both carry, or undefined when either is invalid. */
 function parseQuestion({ t, n }: Record<string, unknown>): { t: ReachMinutes; n: NeedId[] } | undefined {
   if (!isReachMinutes(t)) return undefined;
@@ -148,8 +166,15 @@ function parseReach(v: unknown): ShareReach | undefined {
   if (typeof v !== 'object' || v === null) return undefined;
   const r = v as Record<string, unknown>;
   const question = parseQuestion(r);
-  const c = typeof r.c === 'string' && H3_CELL.test(r.c) ? r.c : undefined;
-  return question && { ...question, ...(c ? { c } : {}) };
+  return question && { ...question, ...parseCell(r.c) };
+}
+
+/** Validates the clock entry; an invalid one is dropped, and only a bad `c` is dropped alone. */
+function parseClock(v: unknown): ShareClock | undefined {
+  if (typeof v !== 'object' || v === null) return undefined;
+  const { s, t, c } = v as Record<string, unknown>;
+  if (!isSlot(s) || !isReachMinutes(t)) return undefined;
+  return { s, t, ...parseCell(c) };
 }
 
 /** Validates the comparison. Whether its cities exist is for the city list to say, in applyShareState. */
@@ -185,6 +210,7 @@ export function decodeState(raw: string): ShareState | null {
 
     const tool = parseTool(obj.tool);
     const reach = parseReach(obj.reach);
+    const clock = parseClock(obj.clock);
     const compare = parseCompare(obj.compare);
 
     return {
@@ -206,6 +232,7 @@ export function decodeState(raw: string): ShareState | null {
       is3D: obj.is3D,
       ...(tool ? { tool } : {}),
       ...(reach ? { reach } : {}),
+      ...(clock ? { clock } : {}),
       ...(compare ? { compare } : {}),
     };
   } catch {

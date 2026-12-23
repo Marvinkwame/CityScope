@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
@@ -8,15 +8,13 @@ import Typography from '@mui/material/Typography';
 import MapIcon from '@mui/icons-material/Map';
 import { alpha } from '@mui/material/styles';
 import type { useCityReach } from '../../hooks/useCityReach';
+import { useLongWait } from '../../hooks/useLongWait';
 import { coverageWords, hardestLine, reachSentence } from '../../lib/cityModel/words';
 import { percent, switchCaption } from '../../lib/reach/copy';
 import type { NeedId, ReachMinutes } from '../../lib/reach/model';
 import type { ReachSummary } from '../../lib/reach/summary';
 import { WAKING_WORDS } from '../../lib/serverStatus';
 import { DISPLAY, MONO, ROLE } from '../../theme';
-
-/** Longer than a city takes to arrive from a server that is awake. */
-const ASLEEP_AFTER_MS = 4000;
 
 const ACTION_SX = {
   color: ROLE.you,
@@ -39,11 +37,7 @@ const ANSWER_SX = {
 const NOTE_SX = { fontSize: '0.78rem', lineHeight: 1.45, color: 'rgba(255,255,255,0.62)' } as const;
 
 function Loading({ name }: { name: string }) {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setSlow(true), ASLEEP_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, []);
+  const slow = useLongWait();
   return (
     <Box role="status" sx={{ maxWidth: 300 }}>
       <Typography sx={NOTE_SX}>Loading {name}…</Typography>

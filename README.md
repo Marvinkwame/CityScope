@@ -18,6 +18,7 @@
 - **How the walks are measured.** Along each city's OpenStreetMap streets and paths. The build runs one **multi-source Dijkstra** search per need, outward from all of its places at once, so London's 2.7-million-node network needs six searches, about a minute in all. Squares and quays mapped as outlines get straight crossings first, so walks cut across them.
 - **How it's checked.** Each city's walking pace is fitted against Mapbox walking isochrones on 60 sample blocks and graded on a held-out half: **90–96% agreement at 5 minutes, 97–100% at 15**. The app shows each figure beside its base rate (what always answering "within" would score), because at 15 minutes that alone is high.
 - **Two cities side by side.** Compare any two of the eight as 3D models, drawn with Three.js at one scale and turned together, under the same time limit and needs.
+- **By the hour.** Drag through a week to see who can walk to a supermarket that is open at that moment, in the four cities where enough shops list their hours. Within 15 minutes, 96% of Berliners can on a Tuesday afternoon, but on a Sunday between 13% and 47%: some shops don't list theirs.
 - **Where it's wrong.** The blocks it still gets most wrong, and why, are written up under [Where it breaks](docs/everyday-reach.md#where-it-breaks).
 
 Share of residents with all six needs within 15 minutes' walk, and the range across each city's calibrated pace. **Not a ranking:** the cities cover very different areas, and OpenStreetMap is more complete in some than others.
@@ -44,6 +45,10 @@ Share of residents with all six needs within 15 minutes' walk, and the range acr
 ![Paris and London as 3D models at the same scale: 95% of Paris's residents and 33% of London's can walk to all six needs within 10 minutes](docs/images/compare-paris-london.png)
 
 *Paris and London at 10 minutes, at the same scale. Each covers a different area: the 20 arrondissements against all 33 boroughs.*
+
+![Berlin on a Sunday at 14:00: a few bright patches of blocks have an open supermarket within 15 minutes, above a chart of the whole week](docs/images/open-supermarkets-berlin.png)
+
+*Berlin on a Sunday at 14:00: only the bright blocks have a supermarket known to be open within 15 minutes.*
 
 ## Also in the app
 
@@ -122,6 +127,7 @@ City-scoped routes (`:cityId`, e.g. `berlin`):
 | POST | `/api/cities/:cityId/pois/in-isochrone` | The places inside each band of an isochrone, joined server-side |
 | GET  | `/api/cities/:cityId/reach` | Everyday reach for a whole city: every populated block with its residents and its walk to the nearest of each need. Brotli when accepted, `ETag` / `304`; `404` until the city is published |
 | GET  | `/api/cities/:cityId/reach/:cellId` | One block's nearest places, with each walk along the streets as `[lng, lat]` pairs |
+| GET  | `/api/cities/:cityId/hours` | When each block's nearby supermarkets are open over an ordinary week, or that too few list their hours. Brotli when accepted, `ETag` / `304`; `404` until built |
 | GET  | `/health` | Keep-warm target; never touches the database |
 
 ## Deployment
@@ -130,4 +136,4 @@ Frontend on **Vercel** → API on **Render** → **Neon** Postgres + PostGIS. Re
 
 ## Data and licences
 
-The code is MIT ([LICENSE](LICENSE)). Place and park data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the [ODbL](https://opendatacommons.org/licenses/odbl/), including the committed `cityscope-backend/src/scripts/pois-data*.json` files, which are ODbL, not MIT. Population data: GHSL GHS-POP R2023A, European Commission JRC, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). What the data covers, and where it falls short, is in [the Everyday reach notes](docs/everyday-reach.md#the-place-data).
+The code is MIT ([LICENSE](LICENSE)). Place and park data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the [ODbL](https://opendatacommons.org/licenses/odbl/), including the committed `pois-data*.json` and `hours-data-*.json` files in `cityscope-backend/src/scripts/`, which are ODbL, not MIT. Population data: GHSL GHS-POP R2023A, European Commission JRC, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). What the data covers, and where it falls short, is in [the Everyday reach notes](docs/everyday-reach.md#the-place-data).

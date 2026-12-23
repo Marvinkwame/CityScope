@@ -6,10 +6,11 @@ This page holds the method, the measured results and the known failures. The [RE
 
 - [How a walk is measured](#how-a-walk-is-measured)
 - [Two cities side by side](#two-cities-side-by-side)
+- [Open supermarkets by the hour](#open-supermarkets-by-the-hour)
 - [How well it agrees with Mapbox](#how-well-it-agrees-with-mapbox)
 - [Where it breaks](#where-it-breaks)
 - [Building the data](#building-the-data)
-- [The two endpoints](#the-two-endpoints)
+- [The endpoints](#the-endpoints)
 - [The place data](#the-place-data)
 - [History](#history)
 - [Sources and licences](#sources-and-licences)
@@ -36,6 +37,26 @@ This page holds the method, the measured results and the known failures. The [RE
 - **One question.** Both halves use the same needs and the same time limit, chosen from the limits both cities offer.
 
 **It is not a ranking.** London's figure covers all 33 boroughs, out to the green belt, while Paris's stops at its 20 arrondissements and leaves out its suburbs. Each figure sits beside what it covers for that reason, and OpenStreetMap is more complete in some cities than in others.
+
+## Open supermarkets by the hour
+
+A supermarket five minutes away is no help when it is shut. "Open supermarkets" asks who can walk to one that is open at a given half hour of an ordinary week, using the opening hours shops list on OpenStreetMap and the same walks, pace and "within" rule as Everyday reach.
+
+Share of residents with an open supermarket within 15 minutes' walk, from the map as it was on 20 October 2026. Where there are two figures, the first is "at least" and the second "at most":
+
+| City | Supermarkets listing hours | One within reach at any hour | Tuesday 14:00 | Tuesday 22:00 | Sunday 14:00 |
+|---|---|---|---|---|---|
+| Amsterdam | 80% | 88% | 88% | 16–67% | 88% |
+| Berlin | 93% | 96% | 96% | 40–57% | 13–47% |
+| Munich | 97% | 96% | 96% | 8–28% | 9–28% |
+| Paris | 84% | 99.9% | 99.8–99.9% | 71–97% | 99.4–99.5% |
+
+- **"At least" and "at most".** "At least" counts only supermarkets whose listed hours say they are open. "At most" adds every nearby one that lists none, as if it were open. The truth lies between them, if the listed hours are right. By day the two almost meet; late in the evening and on Sundays, when most shops that list their hours are shut, the few that list none open a wide gap. The map's brightest colour follows "at least".
+- **Three quarters must list their hours.** Below 75% the gap would be too wide to say anything, so the app says so instead of drawing a chart: London (47%), New York (54%), Sydney (56%) and Tokyo (28%).
+- **How the hours are read.** Strictly: a text the reader doesn't fully understand, such as a season or an open end, counts as not listed rather than as a guess. That is 22 of the 3,318 listed in the four cities. The rest were compared with the [`opening_hours`](https://github.com/opening-hours/opening_hours.js) library at all 336 half hours of a week, with no differences. Rules for public and school holidays are left out, because an ordinary week has none.
+- **Which shops a block needs.** The build searches the streets outward from every supermarket, up to 20 minutes at the fast end of the city's pace, and keeps for each block only the shops that are its nearest open one at some half hour, plus its nearest one that lists nothing. It writes nothing unless every block's nearest supermarket is at exactly the distance Everyday reach stored. The result is 18–71 KB per city, and the browser does the rest.
+
+**What it leaves out.** Public holidays. Kiosks, corner shops, bakeries and petrol stations, though a few kiosks are mapped as supermarkets and count. A shop that shuts five minutes from now still counts as open. And the hours are only as good as what people have entered: a shop that changed them since is wrong here too.
 
 ## How well it agrees with Mapbox
 
@@ -113,6 +134,14 @@ npm run reach:publish -- berlin     # compress the result into the one payload t
 npm run reach:compare -- berlin     # optional, read-only: the city before and after a rebuild
 ```
 
+Opening hours come last, because they belong to the published reach:
+
+```bash
+npm run migrate -- 006-reach-hours.sql      # once: the table for the finished files
+npm run fetch:hours -- berlin --date 2026-10-20T12:00:00Z   # supermarkets and their hours, as the map was then
+npm run hours:build -- berlin       # who can walk to which shop, and when it is open
+```
+
 - `fetch:pois` and `fetch:parks` also record when they ran and the OSM database time Overpass answered from, beside the file they wrote: `src/scripts/pois-data-<city>.source.json` (committed) and `data/parks-<city>.source.json` (git-ignored). `reach:publish` copies these, and the calibration time, into the payload's `meta.sources`. The files fetched on 2026-10-20 carry only that date, with the OSM time unknown (`null`).
 - `reach:build` reads GHSL population tiles from `cityscope-backend/data/ghsl/` (or `--ghsl <dir>`). Download the 2025 epoch, 3-arcsecond, WGS84 tiles of GHS-POP R2023A (`GHS_POP_E2025_GLOBE_R2023A_4326_3ss`) that cover the city and unzip the `.tif` files there. `data/` is git-ignored.
 - `fetch:streets` asks Overpass for every walkable way (footways, paths, steps, residential and service streets, up to primary and trunk roads; `foot=no` and `foot=private` always left out, other private access unless `foot` allows it) over the city's fetch box, in 0.1° tiles (`--tile <degrees>` to change), and saves the nodes and ways compactly to `cityscope-backend/data/streets-<city>.json` with a `.source.json` beside it (both git-ignored; Berlin's is about 53 MB, London's 88 MB). The file also lists the walkable areas: closed ways tagged `area=yes`, such as squares and paved quays. `--date <ISO time>` downloads the map as it was at that time, which is how a rebuild can change one thing and keep the rest of the map fixed.
@@ -120,19 +149,22 @@ npm run reach:compare -- berlin     # optional, read-only: the city before and a
 - `npm run reach:build -- berlin --dry-run` counts the city's residents in a read-only session and writes nothing. With the network default it also loads the street graph, joins the blocks and runs the six searches, printing the join distances and detours as a real run would, still writing nothing (`--method estimate` stops after the resident counts).
 - `reach:calibrate` asks Mapbox for the walking isochrones of 60 sampled blocks per city and needs `MAPBOX_TOKEN` in `.env`: a token used only by scripts, never the frontend's public one. Each answer is cached in `cityscope-backend/data/isochrones/<city>/<h3>.json` (git-ignored) and reused for the same request, so a rerun on the same blocks makes no requests and needs no token. It prints, and stores in `reach_calibration.checks` as `calibrationBaseline`, each band's base rate beside its agreement.
 - `reach:check-gp` is for London only and takes no city. It reads NHS England's GP practice list (the ODS `epraccur` file, saved as `cityscope-backend/data/nhs/epraccur.csv`, git-ignored), looks each practice's postcode up on postcodes.io, and stores the share of London's practices that have an OSM doctor or clinic within 150 m. It needs London built and calibrated, and `reach:publish -- london` afterwards puts the result into the payload.
-- **Rebuild after every place reload.** `reach_nearest` stores place ids, and reloading places (`seed:pois`, `seed:parks`, or `seed:all`, which reloads every city's places and districts) gives every place a new id. So the reload deletes that city's reach cells, nearest places, calibration and payload in the same transaction, and says so: a stale block card or payload can never be served, and the city's `/reach` endpoints answer 404 until it is rebuilt. After a reload, run `reach:build`, `reach:calibrate` and `reach:publish` again for each city reloaded, and for London `reach:check-gp` between calibrate and publish (a rebuild clears its result). `reach:build` clears the city's calibration and payload, and `reach:calibrate` clears its payload, so `GET /reach` answers 404 until `reach:publish` has run again, and the block card (`/reach/:cellId`) answers 404 until `reach:calibrate` has run. A new street file (`fetch:streets`) changes the walks too, so after one run `reach:build`, `reach:calibrate` and `reach:publish` again for that city.
+- **Rebuild after every place reload.** `reach_nearest` stores place ids, and reloading places (`seed:pois`, `seed:parks`, or `seed:all`, which reloads every city's places and districts) gives every place a new id. So the reload deletes that city's reach cells, nearest places, calibration and payload in the same transaction, and says so: a stale block card or payload can never be served, and the city's `/reach` endpoints answer 404 until it is rebuilt. After a reload, run `reach:build`, `reach:calibrate`, `reach:publish` and `hours:build` again for each city reloaded, and for London `reach:check-gp` between calibrate and publish (a rebuild clears its result). `reach:build` clears the city's calibration and payload, and `reach:calibrate` clears its payload, so `GET /reach` answers 404 until `reach:publish` has run again, and the block card (`/reach/:cellId`) answers 404 until `reach:calibrate` has run. A new street file (`fetch:streets`) changes the walks too, so after one run `reach:build`, `reach:calibrate`, `reach:publish` and `hours:build` again for that city.
+- `fetch:hours` writes `src/scripts/hours-data-<city>.json` (committed for all eight cities), with its dates beside it. Give it the day the city's places were fetched: `hours:build` matches the two by position and stops if too few match.
+- `hours:build` needs the city's street file and its published reach. `reach:build`, `reach:calibrate` and a place reload delete the city's hours with its payload, so run it again after `reach:publish`; publishing alone keeps them. Until then `GET /hours` answers 404 and the app says there are no opening hours for the city yet.
 - `reach:compare` prints one table row comparing a city before and after a rebuild: the headline with its range, the 15-minute agreement and base rate, and the share of residents whose block changes colour. "Before" is a saved payload in `data/reach-before/<city>.json` (git-ignored), or any payload file given with `--before <file>`; "after" is the published payload, read in a read-only transaction.
 
-**`CITYSCOPE_DB_TARGET`.** The scripts that write to a database (`migrate`, `seed`, `seed:cities`, `seed:pois`, `seed:parks`, `seed:all`, `reach:build`, `reach:calibrate`, `reach:publish`, `reach:check-gp`) refuse to run unless this holds a non-empty label of your choosing (`local`, `reach-dev`, `production`), and they print it with the database host before connecting, as `Writing to local (localhost:5432)`. The label is only what you typed: nothing checks it against `DATABASE_URL`, so the printed host is the part to read. For a local database, `CITYSCOPE_DB_TARGET=local` can stay in `.env`, as long as that file's `DATABASE_URL` really is a local database. For any other target, set it on the command line for that run (`CITYSCOPE_DB_TARGET=production npm run ...`) and keep it out of `.env`. `reach:build --dry-run` writes nothing and doesn't need it.
+**`CITYSCOPE_DB_TARGET`.** The scripts that write to a database (`migrate`, `seed`, `seed:cities`, `seed:pois`, `seed:parks`, `seed:all`, `reach:build`, `reach:calibrate`, `reach:publish`, `reach:check-gp`, `hours:build`) refuse to run unless this holds a non-empty label of your choosing (`local`, `reach-dev`, `production`), and they print it with the database host before connecting, as `Writing to local (localhost:5432)`. The label is only what you typed: nothing checks it against `DATABASE_URL`, so the printed host is the part to read. For a local database, `CITYSCOPE_DB_TARGET=local` can stay in `.env`, as long as that file's `DATABASE_URL` really is a local database. For any other target, set it on the command line for that run (`CITYSCOPE_DB_TARGET=production npm run ...`) and keep it out of `.env`. `reach:build --dry-run` writes nothing and doesn't need it.
 
-## The two endpoints
+## The endpoints
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | GET  | `/api/cities/:cityId/reach` | Everyday reach for a whole city: one precomputed GeoJSON of populated H3 blocks with their estimated residents and walking distance to the nearest of six everyday needs, and how it was measured (`meta.method`: `network` or `estimate`). Brotli-compressed when the client accepts it, with an `ETag` (`304` when unchanged); `404` until the city has been published |
 | GET  | `/api/cities/:cityId/reach/:cellId` | One block's residents and, for each need, its nearest place (name, category, coordinates, metres, estimated minutes rounded up, so they agree with the map's colour) and the walk there along the streets as `[lng, lat]` pairs (`null` for a straight-line build). `400` for a malformed cell id, `404` for an unknown cell |
+| GET  | `/api/cities/:cityId/hours` | The city's supermarkets with their weeks (minutes after Monday 0:00), and for each block the few it needs with their metres, in the order of the payload's blocks. Where under 75% list their hours, only that share. Compressed and cached like `/reach`; `404` until built |
 
-The Everyday reach map layer reads these two endpoints: the city's payload the first time the layer is switched on, and a block's card when that block is selected.
+The Everyday reach map layer reads the first two: the city's payload the first time the layer is switched on, and a block's card when that block is selected. Open supermarkets reads the payload and `/hours`.
 
 ## The place data
 
@@ -145,9 +177,10 @@ Both point features and area features are included; an area such as a park or a 
 - **2026-11-06:** live with straight-line distances at a fitted pace.
 - **2026-11-24 and 2026-11-26:** measured along the streets (Sydney first, then the other seven), each city matching the local build block for block; each city's map was unavailable for 18–51 seconds during its switch.
 - **2026-11-28:** walks cross paved areas and skip `foot=private` paths, again matching the local build block for block, with 17–51 seconds of unavailability per city.
+- **December 2026:** open supermarkets by the hour, in four cities.
 
 ## Sources and licences
 
-Place and park data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/). The committed place files (`cityscope-backend/src/scripts/pois-data*.json`) are ODbL, not MIT.
+Place and park data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/). The committed place and opening-hours files (`pois-data*.json` and `hours-data-*.json` in `cityscope-backend/src/scripts/`) are ODbL, not MIT.
 
 Population data: Schiavina, Freire, Carioli, MacManus (2023), *GHS-POP R2023A*, European Commission, Joint Research Centre (JRC), doi:[10.2905/2FF68A52-5B5B-4A22-8F40-C41DA8332CFE](https://doi.org/10.2905/2FF68A52-5B5B-4A22-8F40-C41DA8332CFE), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
