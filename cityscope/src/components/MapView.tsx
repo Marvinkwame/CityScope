@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
-import type { ExpressionSpecification } from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import Box from '@mui/material/Box';
 import { useLayerStore } from '../store/layerStore';
@@ -22,12 +21,9 @@ import { answerBeforeId, contextBeforeId, reachBeforeId } from '../lib/layerOrde
 import { workAsTilesArrive } from '../lib/tileWork';
 import { createBuildingBlocks } from '../lib/reach/buildings';
 import type { BuildingBlocks } from '../lib/reach/buildings';
-import { REACH_RECOLOUR } from '../lib/reach/config';
 import { POPULATION_CREDIT } from '../lib/reach/copy';
 import {
-  MISSING_FROM_STATE,
   columnHeight,
-  missingCountExpression,
   paintedBuildingColourExpression,
   reachColourExpression,
   reachExtrusionColourExpression,
@@ -277,18 +273,6 @@ function addDistrictLayers(map: mapboxgl.Map, data: GeoJSON.FeatureCollection) {
 
 const EMPTY_COLLECTION: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
-/**
- * The per-block count of chosen needs out of reach, which the block colours
- * step on: read from feature state, which a recolour rewrites block by block, or
- * worked out by Mapbox from each block's metres, which a recolour replaces as a
- * paint property (see `REACH_RECOLOUR`).
- */
-function reachMissing(needs: readonly NeedId[], minutes: number, k: number): ExpressionSpecification {
-  return REACH_RECOLOUR === 'feature-state'
-    ? MISSING_FROM_STATE
-    : missingCountExpression(needs, minutes, k);
-}
-
 /** Mapbox's own buildings, whose feature state carries the reach colours. */
 const BUILDINGS = { source: 'composite', sourceLayer: 'building' } as const;
 
@@ -371,7 +355,7 @@ function reachIndexByCell(payload: ReachPayload | undefined): ReadonlyMap<string
   return index;
 }
 
-function addReachLayers(map: mapboxgl.Map, data: GeoJSON.FeatureCollection, k: number) {
+function addReachLayers(map: mapboxgl.Map, data: GeoJSON.FeatureCollection) {
   if (map.getSource(REACH_SOURCE_ID)) return;
 
   // The data carries numeric feature ids (see reachSourceData). The
@@ -384,8 +368,6 @@ function addReachLayers(map: mapboxgl.Map, data: GeoJSON.FeatureCollection, k: n
 
   // Beneath the district outlines and any analysis result (see lib/layerOrder.ts).
   const beforeId = reachBeforeId(map.getStyle().layers);
-  const { needs, minutes } = useReachStore.getState();
-  const missing = reachMissing(needs, minutes, k);
   const paint = reachPaint({
     is3D: useMapStore.getState().is3D,
     buildingsOn: useLayerStore.getState().layers.buildings,
@@ -397,7 +379,7 @@ function addReachLayers(map: mapboxgl.Map, data: GeoJSON.FeatureCollection, k: n
       type: 'fill',
       source: REACH_SOURCE_ID,
       paint: {
-        'fill-color': reachColourExpression(missing),
+        'fill-color': reachColourExpression(),
         'fill-opacity': paint.fillOpacity,
         // Antialiased edges show as hairline seams between neighbouring hexagons.
         'fill-antialias': false,
@@ -419,7 +401,7 @@ function addReachLayers(map: mapboxgl.Map, data: GeoJSON.FeatureCollection, k: n
       paint: {
         // Gold while selected, read from feature state, so a selection never
         // touches the paint.
-        'fill-extrusion-color': reachExtrusionColourExpression(missing),
+        'fill-extrusion-color': reachExtrusionColourExpression(),
         'fill-extrusion-height': reachHeightExpression(),
         'fill-extrusion-vertical-scale': paint.columnScale,
         'fill-extrusion-opacity': paint.columnOpacity,
@@ -925,7 +907,7 @@ function MapView() {
       // blocks their colours and move the selection.
       source.setData(reachSource);
     } else {
-      addReachLayers(map, reachSource, reachPayload.meta.metresPerMinute);
+      addReachLayers(map, reachSource);
     }
     // The buildings start again too: the old blocks' numbers mean nothing here.
     map.removeFeatureState(BUILDINGS);
@@ -934,8 +916,8 @@ function MapView() {
   }, [reachPayload, reachSource, reachEnabled, mapReady]);
 
   // Recolour the blocks for the chosen time and needs, a new payload or its
-  // speed k, while reach is on. Never on a selection change: either path
-  // restyles every block. Runs after the effect above, so the source exists.
+  // speed k, while reach is on. Never on a selection change, which
+  // would restyle every block for nothing. Runs after the effect above, so the source exists.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady || !reachEnabled || !reachPayload || !reachColumns || reachK === undefined) return;
@@ -958,23 +940,9 @@ function MapView() {
     // the same ids.
     const classes = missingClasses(reachColumns, reachNeeds, reachMinutes, reachK);
     const changed = changedBlocks(last?.payload === reachPayload ? last.classes : null, classes);
-    if (REACH_RECOLOUR === 'feature-state') {
-      // Feature state restyles without reloading tiles.
-      for (const i of changed) {
-        map.setFeatureState({ source: REACH_SOURCE_ID, id: i }, { missing: classes[i] });
-      }
-    } else {
-      // A data-driven paint change reloads every tile of the source. Mapbox
-      // skips an unchanged value, so the first run after creation costs nothing.
-      const missing = missingCountExpression(reachNeeds, reachMinutes, reachK);
-      map.setPaintProperty(REACH_FILL_LAYER_ID, 'fill-color', reachColourExpression(missing));
-      map.setPaintProperty(
-        REACH_EXTRUSION_LAYER_ID,
-        'fill-extrusion-color',
-        reachExtrusionColourExpression(missing),
-      );
-    }
     for (const i of changed) {
+      // Feature state restyles without reloading tiles.
+      map.setFeatureState({ source: REACH_SOURCE_ID, id: i }, { missing: classes[i] });
       for (const id of reachBuildingsRef.current?.inBlocks([i]) ?? []) {
         map.setFeatureState({ ...BUILDINGS, id }, { missing: classes[i] });
       }
