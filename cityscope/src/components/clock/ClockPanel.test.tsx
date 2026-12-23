@@ -41,22 +41,19 @@ async function turnClockOn() {
   return user;
 }
 
-it('turning it on turns Everyday reach and the heatmap off, and either turns it off', async () => {
+it.each(['Everyday reach', 'POI Heatmap'])('turning it on turns %s off, and the other way round', async (other) => {
   answerWith();
   const { user } = renderWithProviders(<Sidebar />);
+  await user.click(switchFor(other));
+  expect(switchFor(other)).toBeChecked();
 
-  for (const other of ['Everyday reach', 'POI Heatmap']) {
-    await user.click(switchFor(other));
-    expect(switchFor(other)).toBeChecked();
+  await user.click(clockSwitch());
+  expect(clockSwitch()).toBeChecked();
+  expect(switchFor(other)).not.toBeChecked();
 
-    await user.click(clockSwitch());
-    expect(clockSwitch()).toBeChecked();
-    expect(switchFor(other)).not.toBeChecked();
-
-    await user.click(switchFor(other));
-    expect(clockSwitch()).not.toBeChecked();
-    await waitFor(() => expect(screen.queryByText(HOLIDAYS)).toBeNull());
-  }
+  await user.click(switchFor(other));
+  expect(clockSwitch()).not.toBeChecked();
+  await waitFor(() => expect(screen.queryByText(HOLIDAYS)).toBeNull());
 });
 
 it('says it is loading beside the switch', async () => {
