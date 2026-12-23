@@ -13,8 +13,9 @@ function asMinutes(v: number | number[]): ReachMinutes | null {
 }
 
 /**
- * "Within [time] minutes of": a slider over the city's stops, or plain text
- * when it offers only one (a slider can't have min === max).
+ * "Within [time] minutes of", or "minutes" where nothing follows: a slider over
+ * the city's stops, or plain text when it offers only one (a slider can't have
+ * min === max).
  *
  * With RECOLOUR_ON_RELEASE, dragging only previews the time (the headline
  * follows it live) and the store, and so the map, takes it on release.
@@ -24,11 +25,13 @@ function ReachTimeControl({
   value,
   onPreview,
   onCommit,
+  ending = 'minutes of',
 }: {
   stops: readonly ReachMinutes[];
   value: ReachMinutes;
   onPreview: (minutes: ReachMinutes) => void;
   onCommit: (minutes: ReachMinutes) => void;
+  ending?: 'minutes of' | 'minutes';
 }) {
   if (stops.length < 2) {
     return (
@@ -36,8 +39,8 @@ function ReachTimeControl({
         Within{' '}
         <Box component="span" sx={{ fontFamily: MONO, fontSize: '0.72rem', color: 'rgba(255,255,255,0.92)' }}>
           {stops[0] ?? value} minutes
-        </Box>{' '}
-        of
+        </Box>
+        {ending === 'minutes of' && ' of'}
       </Typography>
     );
   }
@@ -72,7 +75,7 @@ function ReachTimeControl({
           '& .MuiSlider-markLabelActive': { color: 'rgba(255,255,255,0.85)' },
         }}
       />
-      <Typography sx={WORD_SX}>minutes of</Typography>
+      <Typography sx={WORD_SX}>{ending}</Typography>
     </Box>
   );
 }

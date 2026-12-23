@@ -4,6 +4,8 @@ import {
   CLOCK_KEY,
   atMostLine,
   closedUntil,
+  coveredLine,
+  listedOnLine,
   noneOpenLine,
   openShareLine,
   openUntil,
@@ -77,6 +79,21 @@ describe('the figures in words', () => {
   it('gives the share of listed shops that are open', () => {
     expect(openShareLine(0.01)).toBe('Of the supermarkets that list their hours, 1% are open at this time.');
     expect(openShareLine(0)).toBe('Of the supermarkets that list their hours, 0% are open at this time.');
+  });
+});
+
+describe('coveredLine', () => {
+  it('says how much of the city is covered and how many of its shops list hours', () => {
+    expect(coveredLine({ coverage: 'whole city', residents: 3_640_000 }, 0.93)).toBe(
+      'Whole city, 3.6 M residents. 93% of its supermarkets list their hours',
+    );
+  });
+});
+
+describe('listedOnLine', () => {
+  it('dates the hours, when the date is known', () => {
+    expect(listedOnLine('2026-10-20T09:00:00Z')).toBe('Hours are as listed on OpenStreetMap on 20 Oct 2026, and can be wrong.');
+    expect(listedOnLine(null)).toBe('Hours are as listed on OpenStreetMap, and can be wrong.');
   });
 });
 

@@ -1,12 +1,7 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Collapse from '@mui/material/Collapse';
 import Typography from '@mui/material/Typography';
-import useMediaQuery from '@mui/material/useMediaQuery';
-import ExpandLessIcon from '@mui/icons-material/ExpandLess';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { alpha } from '@mui/material/styles';
 import { useReachPayload } from '../../hooks/useReachPayload';
 import { useReachSummary } from '../../hooks/useReachSummary';
 import { partnerFor } from '../../lib/cityModel/words';
@@ -16,33 +11,17 @@ import { useLayerStore } from '../../store/layerStore';
 import { useMapStore } from '../../store/mapStore';
 import { useReachStore } from '../../store/reachStore';
 import { coverageLine, headlineSentence, needBarRows, percent, rangeExplanation, rangeLine } from '../../lib/reach/copy';
+import { reachLegend } from '../../lib/reach/expressions';
 import { pickStop } from '../../lib/reach/model';
 import type { ReachMinutes } from '../../lib/reach/model';
 import { MONO, QUIET_TEXT, ROLE } from '../../theme';
 import BarRows from '../results/BarRows';
+import HowMeasured from './HowMeasured';
 import NeedToggles from './NeedToggles';
 import ReachLegend from './ReachLegend';
 import ReachMethodNote from './ReachMethodNote';
 import ReachTimeControl from './ReachTimeControl';
-
-const PANEL_SX = {
-  mt: 0.5,
-  mb: 1,
-  p: 1.5,
-  borderRadius: '8px',
-  border: '1px solid rgba(255,255,255,0.06)',
-  background: 'rgba(255,255,255,0.02)',
-} as const;
-
-/** A text button in the you colour, as the other panels' actions are. */
-const ACTION_SX = {
-  color: ROLE.you,
-  textTransform: 'none',
-  fontSize: '0.75rem',
-  px: 0.75,
-  minWidth: 0,
-  '&:hover': { background: alpha(ROLE.you, 0.08) },
-} as const;
+import { ACTION_SX, PANEL_SX } from './panelStyles';
 
 /**
  * Everyday reach for the city: who lives within the chosen time of the chosen
@@ -63,9 +42,6 @@ function ReachPanel() {
   // The time under the slider while it is dragged, before it is committed.
   const [preview, setPreview] = useState<ReachMinutes | null>(null);
   const reach = useReachSummary(preview ?? undefined);
-  const [noteOpen, setNoteOpen] = useState(false);
-  const noteId = useId();
-  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const meta = data?.meta;
 
   // A city with no data, or one that failed the bar, can't keep the layer on.
@@ -145,23 +121,11 @@ function ReachPanel() {
         <BarRows title="Within the limit, by need" rows={needBarRows(summary.perNeed, needs)} />
       </Box>
 
-      <ReachLegend needCount={needs.length} is3D={is3D} buildingsOn={buildingsOn} />
+      <ReachLegend entries={reachLegend(needs.length)} is3D={is3D} buildingsOn={buildingsOn} />
 
-      <Box>
-        <Button
-          size="small"
-          onClick={() => setNoteOpen((open) => !open)}
-          aria-expanded={noteOpen}
-          aria-controls={noteId}
-          endIcon={noteOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-          sx={{ ...ACTION_SX, ml: -0.75 }}
-        >
-          How this is measured
-        </Button>
-        <Collapse id={noteId} in={noteOpen} timeout={reduceMotion ? 0 : undefined}>
-          <ReachMethodNote meta={m} />
-        </Collapse>
-      </Box>
+      <HowMeasured>
+        <ReachMethodNote meta={m} />
+      </HowMeasured>
     </Box>
   );
 }

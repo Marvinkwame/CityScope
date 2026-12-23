@@ -2,6 +2,7 @@ import CssBaseline from '@mui/material/CssBaseline';
 import { act, screen } from '@testing-library/react';
 import { it } from 'vitest';
 import { useClockStore } from '../../store/clockStore';
+import { useMapStore } from '../../store/mapStore';
 import { useReachStore } from '../../store/reachStore';
 import { useUIStore } from '../../store/uiStore';
 import { expectReadable, parseColour } from '../../test/contrast';
@@ -11,8 +12,9 @@ import { HOURS_PATH, hoursFile } from '../../test/hoursFixture';
 import { PHONE, setMediaMatcher } from '../../test/media';
 import { REACH_PATH, reachPayload } from '../../test/reachFixture';
 import { renderWithProviders } from '../../test/render';
-import { REACH_CLASS } from '../../theme';
+import { REACH_CLASS, SURFACE } from '../../theme';
 import ClockBar from './ClockBar';
+import ClockPanel from './ClockPanel';
 
 const SUN_14 = 316;
 /** The bar lets a little of the map through, so its worst case is over the brightest blocks. */
@@ -66,4 +68,23 @@ it('a failure is said in readable text', async () => {
   const page = await openBar(() => ({ status: 500 }));
   await screen.findByText("Couldn't load opening hours");
   expectReadable(page, BRIGHTEST_MAP, ["Couldn't load opening hours", 'Retry']);
+});
+
+it('all the text in the panel is readable, with the method open', async () => {
+  stubApi({ [HOURS_PATH]: READY, [REACH_PATH]: () => ({ status: 200, body: reachPayload() }) });
+  useClockStore.getState().open(SUN_14);
+  useMapStore.setState({ is3D: true });
+  const { container, user } = renderWithProviders(
+    <>
+      <CssBaseline />
+      <ClockPanel />
+    </>,
+  );
+  await user.click(await screen.findByRole('button', { name: 'How this is measured' }));
+
+  expectReadable(container, parseColour(SURFACE.panelTop), [
+    'minutes',
+    'An open one within reach',
+    'A few kiosks are mapped as supermarkets, and count.',
+  ]);
 });

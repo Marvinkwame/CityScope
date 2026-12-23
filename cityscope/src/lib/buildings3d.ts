@@ -48,11 +48,12 @@ export function buildingRise(zoom: number): number {
 interface BuildingsHintInput {
   is3D: boolean;
   buildingsOn: boolean;
-  reachOn: boolean;
+  /** Everyday reach or the clock is colouring the blocks. */
+  blocksOn: boolean;
   zoomedIn: boolean;
 }
 
-/** Why no 3D buildings show although they are wanted, or null. Everyday reach has its own key for this. */
-export function buildingsHint({ is3D, buildingsOn, reachOn, zoomedIn }: BuildingsHintInput): string | null {
-  return is3D && buildingsOn && !reachOn && !zoomedIn ? 'Zoom in to see buildings in 3D' : null;
+/** Why no 3D buildings show although they are wanted, or null. The block views have their own key for this. */
+export function buildingsHint({ is3D, buildingsOn, blocksOn, zoomedIn }: BuildingsHintInput): string | null {
+  return is3D && buildingsOn && !blocksOn && !zoomedIn ? 'Zoom in to see buildings in 3D' : null;
 }

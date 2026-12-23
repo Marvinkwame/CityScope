@@ -1,7 +1,9 @@
 /** Every word and figure of the open supermarkets view, kept pure so each is tested. */
 
 import { REACH_CLASS } from '../../theme';
-import { percent } from '../reach/copy';
+import { coverageWords } from '../cityModel/words';
+import { formatDate, percent } from '../reach/copy';
+import type { ReachMeta } from '../reach/model';
 import { DAY_SLOTS, SLOT_MINUTES } from './model';
 import type { HoursMeta } from './model';
 
@@ -77,6 +79,15 @@ export function sliderWords(slot: number, low: number): string {
 
 export function tooFewLine({ cityName, listedShare }: Pick<HoursMeta, 'cityName' | 'listedShare'>): string {
   return `Only ${percent(listedShare)} of ${cityName}'s supermarkets list their hours, too few for a fair answer`;
+}
+
+/** How much of the city is covered, and how many of its supermarkets the figure can speak for. */
+export function coveredLine(meta: Pick<ReachMeta, 'coverage' | 'residents'>, listedShare: number): string {
+  return `${coverageWords(meta)}. ${percent(listedShare)} of its supermarkets list their hours`;
+}
+
+export function listedOnLine(hoursAsOf: string | null): string {
+  return `Hours are as listed on OpenStreetMap${hoursAsOf ? ` on ${formatDate(hoursAsOf)}` : ''}, and can be wrong.`;
 }
 
 export function openShareLine(share: number): string {
