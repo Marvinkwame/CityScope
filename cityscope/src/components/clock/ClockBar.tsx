@@ -25,6 +25,7 @@ import { DAY_SLOTS, SLOTS, dayAhead, slotNow, turnDay } from '../../lib/clock/mo
 import type { EnoughHours } from '../../lib/clock/model';
 import { weekShares } from '../../lib/clock/week';
 import type { WeekShares } from '../../lib/clock/week';
+import { focusClockSwitch } from '../../lib/panelFocus';
 import { percent } from '../../lib/reach/copy';
 import type { ReachPayload } from '../../lib/reach/model';
 import { columnsFor } from '../../lib/reach/summary';
@@ -88,7 +89,13 @@ function CloseButton({ label, onClick }: { label: string; onClick: () => void })
   );
 }
 
-const closeBar = <CloseButton label="Close open supermarkets" onClick={clearBlockViews} />;
+/** Its button goes with the bar, so the keyboard carries on at the switch that brings it back. */
+function close() {
+  clearBlockViews();
+  focusClockSwitch();
+}
+
+const closeBar = <CloseButton label="Close open supermarkets" onClick={close} />;
 
 /** The answer: the share known to be able to shop now, and how much higher it could be. */
 function Figure({ low, high, minutes, short, quiet }: { low: number; high: number; minutes: number; short: boolean; quiet: boolean }) {

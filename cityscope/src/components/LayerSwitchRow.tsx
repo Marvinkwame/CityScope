@@ -19,10 +19,21 @@ interface LayerSwitchRowProps {
   disabled?: boolean;
   /** A short line under the label, e.g. why the switch is disabled. */
   caption?: string | null;
+  /** For whatever closes the layer from elsewhere, to hand the keyboard back to its switch. */
+  switchId?: string;
 }
 
 /** One sidebar layer: a status dot, the name, and a switch. */
-function LayerSwitchRow({ label, colour, on, onChange, busy = false, disabled = false, caption = null }: LayerSwitchRowProps) {
+function LayerSwitchRow({
+  label,
+  colour,
+  on,
+  onChange,
+  busy = false,
+  disabled = false,
+  caption = null,
+  switchId,
+}: LayerSwitchRowProps) {
   const captionId = useId();
 
   return (
@@ -81,7 +92,7 @@ function LayerSwitchRow({ label, colour, on, onChange, busy = false, disabled = 
         onChange={(_event, checked) => onChange(checked)}
         // MUI's own `role: 'switch'` is lost when input props are passed, so it is given again here.
         slotProps={{
-          input: { role: 'switch', 'aria-label': label, 'aria-describedby': caption ? captionId : undefined },
+          input: { id: switchId, role: 'switch', 'aria-label': label, 'aria-describedby': caption ? captionId : undefined },
         }}
       />
     </ListItem>

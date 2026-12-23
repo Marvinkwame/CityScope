@@ -25,6 +25,7 @@ import { useUIStore } from '../store/uiStore';
 import { useClockStore } from '../store/clockStore';
 import { useReachStore } from '../store/reachStore';
 import { useClock } from '../hooks/useClock';
+import { CLOCK_SWITCH_ID, PANEL_HANDLE_ID } from '../lib/panelFocus';
 import { useReachPayload } from '../hooks/useReachPayload';
 import { useZoomedIn } from '../hooks/useZoomedIn';
 import { useMapStore } from '../store/mapStore';
@@ -313,6 +314,7 @@ function Sidebar() {
 
     {/* Edge-attached toggle handle — rides the panel, pins to the screen edge when collapsed */}
     <Box
+      id={PANEL_HANDLE_ID}
       role="button"
       tabIndex={0}
       aria-label={sidebarOpen ? 'Collapse panel' : 'Expand panel'}
@@ -408,6 +410,7 @@ function ClockLayerRow() {
     <>
       <LayerSwitchRow
         label="Open supermarkets"
+        switchId={CLOCK_SWITCH_ID}
         colour={ROLE.answer}
         on={on}
         busy={availability === 'loading'}

@@ -87,6 +87,18 @@ it('shares the walking time with Everyday reach, both ways', async () => {
   expect(walkingTime()).toHaveAttribute('aria-valuetext', '15 minutes');
 });
 
+it('closing the bar hands the keyboard to the switch, or to the edge of a closed panel', async () => {
+  const user = await turnClockOn();
+  await user.click(screen.getByRole('button', { name: 'Close open supermarkets' }));
+  expect(clockSwitch()).not.toBeChecked();
+  expect(clockSwitch()).toHaveFocus();
+
+  await user.click(clockSwitch());
+  await user.click(screen.getByRole('button', { name: 'Collapse panel' }));
+  await user.click(screen.getByRole('button', { name: 'Close open supermarkets' }));
+  expect(screen.getByRole('button', { name: 'Expand panel' })).toHaveFocus();
+});
+
 it("changes the bar's figure with the walking time", async () => {
   const user = await turnClockOn();
   act(() => useClockStore.getState().setSlot(SUN_14));
