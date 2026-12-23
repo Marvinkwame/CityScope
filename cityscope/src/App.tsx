@@ -5,6 +5,7 @@ import MapView from './components/MapView';
 import FeaturePanel from './components/FeaturePanel';
 import HeatmapSpotlightCard from './components/HeatmapSpotlightCard';
 import ReachCard from './components/reach/ReachCard';
+import ClockBar from './components/clock/ClockBar';
 import GeoSearch from './components/GeoSearch';
 import WelcomeDialog from './components/WelcomeDialog';
 import ServerStatusPill from './components/ServerStatusPill';
@@ -34,6 +35,7 @@ function App() {
         <MapView />
         <HeatmapSpotlightCard />
         <ReachCard />
+        <ClockBar key={`clock-${selectedCity.id}`} />
         <ServerStatusPill />
         <GeoSearch key={selectedCity.id} />
       </Box>

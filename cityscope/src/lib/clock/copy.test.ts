@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { REACH_CLASS } from '../../theme';
-import { CLOCK_KEY, atMostLine, closedUntil, openShareLine, openUntil, sliderWords, slotWords, tooFewLine } from './copy';
+import {
+  CLOCK_KEY,
+  atMostLine,
+  closedUntil,
+  noneOpenLine,
+  openShareLine,
+  openUntil,
+  sliderWords,
+  slotWords,
+  tooFewLine,
+} from './copy';
 
 describe('slotWords', () => {
   it('names the day and the time, in full or short', () => {
@@ -67,6 +77,23 @@ describe('the figures in words', () => {
   it('gives the share of listed shops that are open', () => {
     expect(openShareLine(0.01)).toBe('Of the supermarkets that list their hours, 1% are open at this time.');
     expect(openShareLine(0)).toBe('Of the supermarkets that list their hours, 0% are open at this time.');
+  });
+});
+
+describe('noneOpenLine', () => {
+  const shop = {};
+
+  it('says nothing when a shop is open', () => {
+    expect(noneOpenLine({ open: shop, closed: null, unlisted: null }, 15)).toBeNull();
+  });
+
+  it('says none is known to be open when one is near', () => {
+    expect(noneOpenLine({ open: null, closed: shop, unlisted: null }, 15)).toBe('None known to be open within 15 minutes');
+    expect(noneOpenLine({ open: null, closed: null, unlisted: shop }, 5)).toBe('None known to be open within 5 minutes');
+  });
+
+  it('says so when there is none at any hour', () => {
+    expect(noneOpenLine({ open: null, closed: null, unlisted: null }, 15)).toBe('No supermarket within 15 minutes, at any hour');
   });
 });
 

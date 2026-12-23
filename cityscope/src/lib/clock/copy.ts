@@ -60,6 +60,16 @@ export function atMostLine(low: number, high: number): string | null {
   return percent(low) === percent(high) ? null : `At most ${percent(high)}: some shops don't list their hours`;
 }
 
+/** What to say of a block with no shop known to be open, or null when it has one. */
+export function noneOpenLine(
+  { open, closed, unlisted }: { open: object | null; closed: object | null; unlisted: object | null },
+  minutes: number,
+): string | null {
+  if (open) return null;
+  if (closed || unlisted) return `None known to be open within ${minutes} minutes`;
+  return `No supermarket within ${minutes} minutes, at any hour`;
+}
+
 /** The chart's value for a screen reader. */
 export function sliderWords(slot: number, low: number): string {
   return `${slotWords(slot, 'long')}, at least ${percent(low)}`;
