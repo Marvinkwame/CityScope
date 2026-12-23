@@ -1,7 +1,7 @@
-import http from 'node:http';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { encodePayload } from '../lib/reachPayload.js';
 import { TEST_DATABASE } from './harness.js';
+import { rawGet } from './rawGet.js';
 import { startApp } from './startApp.js';
 import type { RunningApp } from './startApp.js';
 import { OTHERTOWN, TESTVILLE, TESTVILLE_CELL, UNKNOWN_CELL, testvillePayload } from './testville.js';
@@ -15,28 +15,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await app?.close();
 });
-
-interface RawResponse {
-  status: number;
-  headers: http.IncomingHttpHeaders;
-  body: Buffer;
-}
-
-// fetch decompresses Brotli by itself, so it cannot show the bytes the server sent.
-function rawGet(path: string, headers: Record<string, string>): Promise<RawResponse> {
-  return new Promise((resolve, reject) => {
-    http
-      .get(`${app.baseUrl}${path}`, { headers }, (res) => {
-        const chunks: Buffer[] = [];
-        res.on('data', (chunk: Buffer) => chunks.push(chunk));
-        res.on('end', () =>
-          resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks) }),
-        );
-        res.on('error', reject);
-      })
-      .on('error', reject);
-  });
-}
 
 interface CardNeed {
   need: string;
@@ -53,7 +31,7 @@ const stored = encodePayload(testvillePayload());
 
 describe('the reach payload and block card on real PostGIS', () => {
   it('serves the stored Brotli bytes as they are', async () => {
-    const r = await rawGet(`/api/cities/${TESTVILLE}/reach`, { 'accept-encoding': 'br' });
+    const r = await rawGet(`${app.baseUrl}/api/cities/${TESTVILLE}/reach`, { 'accept-encoding': 'br' });
     expect(r.status).toBe(200);
     expect(r.headers['content-encoding']).toBe('br');
     expect(r.headers.etag).toBe(stored.etag);
@@ -63,7 +41,7 @@ describe('the reach payload and block card on real PostGIS', () => {
   });
 
   it('serves the same payload decompressed to a client without Brotli', async () => {
-    const r = await rawGet(`/api/cities/${TESTVILLE}/reach`, { 'accept-encoding': 'identity' });
+    const r = await rawGet(`${app.baseUrl}/api/cities/${TESTVILLE}/reach`, { 'accept-encoding': 'identity' });
     expect(r.status).toBe(200);
     expect(r.headers['content-encoding']).toBeUndefined();
     expect(r.headers.etag).toBe(stored.etag);
@@ -71,7 +49,7 @@ describe('the reach payload and block card on real PostGIS', () => {
   });
 
   it('answers 304 with no body to a client holding the current ETag', async () => {
-    const r = await rawGet(`/api/cities/${TESTVILLE}/reach`, { 'if-none-match': stored.etag });
+    const r = await rawGet(`${app.baseUrl}/api/cities/${TESTVILLE}/reach`, { 'if-none-match': stored.etag });
     expect(r.status).toBe(304);
     expect(r.body.length).toBe(0);
     expect(r.headers.etag).toBe(stored.etag);

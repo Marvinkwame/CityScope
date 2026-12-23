@@ -21,6 +21,12 @@ it('answers the reach payload with 404, not 500, before the reach tables exist',
   expect(await res.json()).toEqual({ error: 'No reach data for this city' });
 });
 
+it('answers the opening hours the same way', async () => {
+  const res = await fetch(`${app.baseUrl}/api/cities/testville/hours`);
+  expect(res.status).toBe(404);
+  expect(await res.json()).toEqual({ error: 'No opening hours for this city' });
+});
+
 it('answers a block card the same way', async () => {
   const res = await fetch(`${app.baseUrl}/api/cities/testville/reach/89754e64d33ffff`);
   expect(res.status).toBe(404);
