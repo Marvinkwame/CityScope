@@ -7,6 +7,7 @@ import type { City } from '../../store/cityStore';
 import { useCompareStore } from '../../store/compareStore';
 import type { Comparison } from '../../store/compareStore';
 import { useReachStore } from '../../store/reachStore';
+import { useUIStore } from '../../store/uiStore';
 import { expectReadable, parseColour } from '../../test/contrast';
 import { heldAnswer, stubApi } from '../../test/fetchStub';
 import { PHONE, setMediaMatcher } from '../../test/media';
@@ -249,6 +250,7 @@ it.each([
 ])('shows either city on the map with the same time and needs, on %s', async (_where, phone) => {
   if (phone) setMediaMatcher(PHONE);
   stubCities();
+  useUIStore.getState().setSidebarOpen(true);
   const { user } = await openAndWait({ minutes: 10, needs: ['sm', 'pk'] });
 
   await user.click(half('London').getByRole('button', { name: 'Show on the map: London' }));
@@ -256,6 +258,8 @@ it.each([
   expect(useCityStore.getState().selectedCity.id).toBe('london');
   expect(useReachStore.getState()).toMatchObject({ enabled: true, minutes: 10, needs: ['sm', 'pk'] });
   expect(useCompareStore.getState().open).toBe(false);
+  // On a phone the side panel would cover the map it is showing.
+  expect(useUIStore.getState().sidebarOpen).toBe(!phone);
 });
 
 it('closes with Escape and with the close button', async () => {

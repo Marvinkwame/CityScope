@@ -20,6 +20,7 @@ import type { ReachSummary } from '../../lib/reach/summary';
 import { showOnMap } from '../../lib/showOnMap';
 import type { City } from '../../store/cityStore';
 import { useCompareStore } from '../../store/compareStore';
+import { useUIStore } from '../../store/uiStore';
 import { INK, INK_1, QUIET_TEXT } from '../../theme';
 import CityHalf from './CityHalf';
 import type { WordsLayout } from './CityHalf';
@@ -116,7 +117,14 @@ function CompareView() {
       city={city}
       choices={choicesBeside(other, city)}
       onChoose={(id) => setCity(which, id)}
-      onShowOnMap={onMap && (() => showOnMap(onMap, { minutes, needs }))}
+      onShowOnMap={
+        onMap &&
+        (() => {
+          showOnMap(onMap, { minutes, needs });
+          // The side panel this was opened from would cover a phone's map.
+          if (phone) useUIStore.getState().setSidebarOpen(false);
+        })
+      }
       reach={reach}
       summary={summary}
       needs={needs}
