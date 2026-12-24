@@ -39,6 +39,7 @@ import { INK_1, MONO, QUIET_TEXT, ROLE } from '../../theme';
 import { SIDEBAR_HANDLE_WIDTH, SIDEBAR_WIDTH } from '../Sidebar';
 import { formatCount } from '../results/format';
 import BlockRows from './BlockRows';
+import { DayLabels, HourLabels } from './ChartLabels';
 import { ShareAreas, WeekChart } from './WeekChart';
 
 /** Playing a day: an hour each step. */
@@ -172,36 +173,6 @@ function DayButtons({ shares, slot, onPick }: { shares: WeekShares; slot: number
           </ButtonBase>
         );
       })}
-    </Box>
-  );
-}
-
-const LABEL_SX = { color: 'rgba(255,255,255,0.62)' } as const;
-
-function DayLabels({ slot }: { slot: number }) {
-  return (
-    <Box aria-hidden sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', mt: 0.75, textAlign: 'center' }}>
-      {DAYS.map((day) => (
-        <Typography
-          key={day}
-          component="span"
-          sx={{ ...LABEL_SX, fontWeight: 500, fontSize: '0.72rem', ...(day === Math.floor(slot / DAY_SLOTS) && { color: ROLE.you }) }}
-        >
-          {dayName(day, 'short')}
-        </Typography>
-      ))}
-    </Box>
-  );
-}
-
-function HourLabels() {
-  return (
-    <Box aria-hidden sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}>
-      {['0:00', '6:00', '12:00', '18:00', '24:00'].map((time) => (
-        <Typography key={time} component="span" sx={{ ...LABEL_SX, fontFamily: MONO, fontSize: '0.6rem' }}>
-          {time}
-        </Typography>
-      ))}
     </Box>
   );
 }
