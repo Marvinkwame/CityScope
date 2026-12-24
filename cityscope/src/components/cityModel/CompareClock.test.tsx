@@ -208,6 +208,19 @@ it('goes on playing when a city changes, and never shows the old figures under t
   expect(screen.getByText('Sunday 16:00')).toBeInTheDocument();
 });
 
+it("announces why a city can't answer, even while a day plays", async () => {
+  stubCities();
+  await openAndWait();
+  vi.useFakeTimers();
+  fireEvent.click(button('Next 24 hours'));
+
+  act(() => compare().setCity(1, 'london'));
+  await act(() => vi.advanceTimersByTimeAsync(600));
+
+  expect(half('London').getByText(/^Only 47%/).closest('[aria-live]')).toHaveAttribute('aria-live', 'polite');
+  expect(half('Paris').getByText(/^At least/).closest('[aria-live]')).toHaveAttribute('aria-live', 'off');
+});
+
 it("changes the walking time for both cities, and leaves the map's alone", async () => {
   stubCities();
   const { user } = await openAndWait();
@@ -231,6 +244,7 @@ it('shows Everyday needs at once when switched back before the hours arrive', as
   await user.click(button('Open supermarkets'));
   expect(half('Paris').getByText('Loading opening hours…')).toBeInTheDocument();
   expect(half('Paris').queryByText(/%$/)).not.toBeInTheDocument();
+  expect(slider()).toHaveAttribute('aria-valuetext', 'Sunday 14:00. Paris, loading. Munich, loading');
 
   await user.click(button('Everyday needs'));
   expect(half('Paris').getByText('75%')).toBeInTheDocument();
@@ -314,6 +328,23 @@ it("keeps one city on screen when the other's hours fail, and retries them", asy
   await user.click(half('Munich').getByRole('button', { name: 'Retry' }));
   expect(await half('Munich').findByText('25%')).toBeInTheDocument();
   expect(screen.getByRole('region', { name: 'Munich' })).toHaveFocus();
+});
+
+it("retries the model of a city that can't answer", async () => {
+  let up = false;
+  stubCities({
+    '/api/cities/london/reach': () => (up ? { status: 200, body: blocks('london', MUNICH_PEOPLE) } : { status: 500 }),
+  });
+  const { user } = await openClock({ b: 'london' });
+
+  expect(await half('London').findByText(/^Only 47%/)).toBeInTheDocument();
+  expect(await half('London').findByText("Couldn't load the model")).toBeInTheDocument();
+
+  up = true;
+  await user.click(half('London').getByRole('button', { name: 'Retry' }));
+  expect(await half('London').findByText(/^Whole city/)).toBeInTheDocument();
+  expect(half('London').queryByText("Couldn't load the model")).not.toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'London' })).toHaveFocus();
 });
 
 it('says when a city has no opening hours yet, and offers one that has', async () => {

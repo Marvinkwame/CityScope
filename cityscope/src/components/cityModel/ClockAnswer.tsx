@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
+import type { useCityReach } from '../../hooks/useCityReach';
 import { atMostLine, tooFewLine } from '../../lib/clock/copy';
 import { percent } from '../../lib/reach/copy';
 import type { ReachMinutes } from '../../lib/reach/model';
@@ -53,6 +54,8 @@ function Shares({ low, high, minutes, layout }: { low: number; high: number; min
 interface ClockAnswerProps {
   name: string;
   clock: ClockAnswerData;
+  /** The blocks of a city that can't answer: it is still drawn, in grey. */
+  reach: ReturnType<typeof useCityReach>;
   slot: number;
   minutes: ReachMinutes;
   layout: WordsLayout;
@@ -61,7 +64,7 @@ interface ClockAnswerProps {
 }
 
 /** Who can walk to an open supermarket in one city at this time, or why it can't be said. */
-function ClockAnswer({ name, clock, slot, minutes, layout, instead }: ClockAnswerProps) {
+function ClockAnswer({ name, clock, reach, slot, minutes, layout, instead }: ClockAnswerProps) {
   const { availability, hours, shares, blocks, retry } = clock;
   if (shares) return <Shares low={shares.low[slot]} high={shares.high[slot]} minutes={minutes} layout={layout} />;
   if (availability === 'loading') return <LoadingLine words={blocks ? 'Loading opening hours…' : `Loading ${name}…`} />;
@@ -84,6 +87,9 @@ function ClockAnswer({ name, clock, slot, minutes, layout, instead }: ClockAnswe
         >
           {`Show ${instead.name} instead`}
         </Button>
+      )}
+      {reach.availability === 'error' && (
+        <RetryLine words="Couldn't load the model" onRetry={() => void reach.refetch()} busy={reach.isFetching} />
       )}
     </Box>
   );

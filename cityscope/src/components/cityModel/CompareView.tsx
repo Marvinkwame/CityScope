@@ -150,7 +150,8 @@ function CompareView() {
         }
         coverage={covered && coverageWords(covered.meta)}
         layout={layout}
-        quiet={byClock && (dayPlay.playing || onChart)}
+        // Only the figures: the chart says those itself, but not why a city has none.
+        quiet={byClock && clock.shares !== null && (dayPlay.playing || onChart)}
         below={
           // The line stays when it has nothing to say, so the model doesn't jump.
           !byClock &&
@@ -164,6 +165,7 @@ function CompareView() {
             key={city.id}
             name={city.name}
             clock={clock}
+            reach={reach}
             slot={slot}
             minutes={minutes}
             layout={layout}
