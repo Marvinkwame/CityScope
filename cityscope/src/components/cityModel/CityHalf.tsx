@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
@@ -7,23 +7,9 @@ import Select from '@mui/material/Select';
 import Typography from '@mui/material/Typography';
 import MapIcon from '@mui/icons-material/Map';
 import { alpha } from '@mui/material/styles';
-import type { useCityReach } from '../../hooks/useCityReach';
-import { useLongWait } from '../../hooks/useLongWait';
-import { coverageWords, hardestLine, reachSentence } from '../../lib/cityModel/words';
-import { percent, switchCaption } from '../../lib/reach/copy';
-import type { NeedId, ReachMinutes } from '../../lib/reach/model';
-import type { ReachSummary } from '../../lib/reach/summary';
-import { WAKING_WORDS } from '../../lib/serverStatus';
-import { DISPLAY, MONO, ROLE } from '../../theme';
-
-const ACTION_SX = {
-  color: ROLE.you,
-  textTransform: 'none',
-  fontSize: '0.75rem',
-  px: 0.75,
-  minWidth: 0,
-  '&:hover': { background: alpha(ROLE.you, 0.08) },
-} as const;
+import { DISPLAY, ROLE } from '../../theme';
+import { ACTION_SX } from '../reach/panelStyles';
+import { NOTE_SX } from './halfStyles';
 
 /** Wide enough for the longest name and its button. */
 const COLUMN_WIDTH = 145;
@@ -34,22 +20,10 @@ const ANSWER_SX = {
   column: { mt: 0.75, maxWidth: COLUMN_WIDTH, textWrap: 'balance' },
 } as const;
 
-const NOTE_SX = { fontSize: '0.78rem', lineHeight: 1.45, color: 'rgba(255,255,255,0.62)' } as const;
-
-function Loading({ name }: { name: string }) {
-  const slow = useLongWait();
-  return (
-    <Box role="status" sx={{ maxWidth: 300 }}>
-      <Typography sx={NOTE_SX}>Loading {name}…</Typography>
-      {slow && <Typography sx={{ ...NOTE_SX, color: ROLE.answer }}>{WAKING_WORDS}</Typography>}
-    </Box>
-  );
-}
-
 /**
  * In the corner of its half; along the top of it, with the figure on the right;
- * or in a narrow column, with the model beside it. The last two leave out the
- * hardest need and shorten the button to an icon.
+ * or in a narrow column, with the model beside it. The last two leave out
+ * what comes below the answer and shorten the button to an icon.
  */
 export type WordsLayout = 'corner' | 'strip' | 'column';
 
@@ -58,14 +32,17 @@ interface CityHalfProps {
   city: { id: string; name: string };
   choices: ReadonlyArray<{ id: string; name: string }>;
   onChoose: (id: string) => void;
-  /** Missing while the map doesn't know the city. */
+  /** Missing while there is no answer to show there, or the map doesn't know the city. */
   onShowOnMap: (() => void) | undefined;
-  reach: ReturnType<typeof useCityReach>;
-  /** Present once the city can be shown. */
-  summary: ReachSummary | undefined;
-  needs: readonly NeedId[];
-  minutes: ReachMinutes;
+  /** How much of the city is covered, once it is known. */
+  coverage: string | undefined;
   layout: WordsLayout;
+  /** The answer isn't announced as it changes, because something else is saying it. */
+  quiet?: boolean;
+  /** The answer. */
+  children: ReactNode;
+  /** A line under the answer that is never announced. */
+  below?: ReactNode;
 }
 
 /** One city's words: which city, how much of it is covered, and the answer. */
@@ -75,22 +52,20 @@ function CityHalf({
   choices,
   onChoose,
   onShowOnMap,
-  reach,
-  summary,
-  needs,
-  minutes,
+  coverage,
   layout,
+  quiet = false,
+  children,
+  below,
 }: CityHalfProps) {
-  const { availability, data, refetch, isFetching } = reach;
   const mapLabel = `Show on the map: ${city.name}`;
   const compact = layout !== 'corner';
   const noteSx = { ...NOTE_SX, mt: 0.75, textWrap: 'balance', maxWidth: layout === 'column' ? COLUMN_WIDTH : undefined } as const;
-  const section = useRef<HTMLElement>(null);
 
   return (
     <Box
       component="section"
-      ref={section}
+      // It holds the keyboard's place when one of its buttons goes.
       tabIndex={-1}
       aria-label={city.name}
       sx={{
@@ -121,76 +96,24 @@ function CityHalf({
             </MenuItem>
           ))}
         </Select>
-        {summary && onShowOnMap && compact && (
+        {onShowOnMap && compact && (
           <IconButton size="small" onClick={onShowOnMap} aria-label={mapLabel} sx={{ color: ROLE.you, ml: 0.75 }}>
             <MapIcon fontSize="small" />
           </IconButton>
         )}
-        {summary && data && <Typography sx={noteSx}>{coverageWords(data.meta)}</Typography>}
+        {coverage && <Typography sx={noteSx}>{coverage}</Typography>}
       </Box>
 
       {/* The answer takes the answer colour, and is announced as it changes. */}
-      <Box
-        aria-live="polite"
-        sx={ANSWER_SX[layout]}
-      >
-        {summary && (
-          <>
-            <Typography
-              sx={{
-                fontFamily: MONO,
-                fontSize: compact ? '1.6rem' : '2.6rem',
-                fontWeight: 600,
-                lineHeight: 1,
-                letterSpacing: '-1px',
-                color: ROLE.answer,
-              }}
-            >
-              {percent(summary.share)}
-            </Typography>
-            <Typography
-              sx={{
-                fontSize: compact ? '0.72rem' : '0.85rem',
-                lineHeight: 1.35,
-                color: 'rgba(255,255,255,0.9)',
-                mt: compact ? 0.5 : 1,
-              }}
-            >
-              {reachSentence(needs, minutes)}
-            </Typography>
-          </>
-        )}
-        {availability === 'loading' && <Loading key={city.id} name={city.name} />}
-        {availability === 'error' && (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography sx={{ ...NOTE_SX, color: 'error.main' }}>Couldn&apos;t load Everyday reach</Typography>
-            <Button
-              size="small"
-              onClick={() => {
-                // This button is about to go, and would take the keyboard's place on the page with it.
-                section.current?.focus();
-                void refetch();
-              }}
-              disabled={isFetching}
-              sx={ACTION_SX}
-            >
-              Retry
-            </Button>
-          </Box>
-        )}
-        {switchCaption(availability) && <Typography sx={NOTE_SX}>{switchCaption(availability)}</Typography>}
+      <Box aria-live={quiet ? 'off' : 'polite'} sx={ANSWER_SX[layout]}>
+        {children}
       </Box>
 
-      {summary && !compact && (
-        <>
-          {/* The line stays when it has nothing to say, so the model doesn't jump. */}
-          <Typography sx={{ ...NOTE_SX, minHeight: '1.45em', mt: 0.25 }}>{hardestLine(summary.perNeed, needs)}</Typography>
-          {onShowOnMap && (
-            <Button size="small" onClick={onShowOnMap} aria-label={mapLabel} sx={{ ...ACTION_SX, ml: -0.75, mt: 0.5 }}>
-              Show on the map
-            </Button>
-          )}
-        </>
+      {!compact && below}
+      {!compact && onShowOnMap && (
+        <Button size="small" onClick={onShowOnMap} aria-label={mapLabel} sx={{ ...ACTION_SX, ml: -0.75, mt: 0.5 }}>
+          Show on the map
+        </Button>
       )}
     </Box>
   );

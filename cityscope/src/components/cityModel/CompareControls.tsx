@@ -1,18 +1,15 @@
 import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
-import Typography from '@mui/material/Typography';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import StopIcon from '@mui/icons-material/Stop';
 import { alpha } from '@mui/material/styles';
 import { reachLegend } from '../../lib/reach/expressions';
 import type { NeedId, ReachMinutes } from '../../lib/reach/model';
 import { INK_1, ROLE } from '../../theme';
-import BlockSwatch from '../reach/BlockSwatch';
 import NeedToggles from '../reach/NeedToggles';
 import ReachTimeControl from '../reach/ReachTimeControl';
-
-const KEY_SX = { fontSize: '0.74rem', color: 'rgba(255,255,255,0.76)', whiteSpace: 'nowrap' } as const;
+import ModelKey from './ModelKey';
 
 interface CompareControlsProps {
   stops: readonly ReachMinutes[];
@@ -63,21 +60,7 @@ function CompareControls({ stops, minutes, onMinutes, playing, onPlay, needs, on
         <NeedToggles needs={needs} onToggle={onToggleNeed} layout="row" />
       </Box>
 
-      <Box sx={{ ml: { sm: 'auto' }, display: 'flex', flexWrap: 'wrap', columnGap: 1.75, rowGap: 0.25 }}>
-        <Box
-          component="ul"
-          aria-label="Block colours"
-          sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexWrap: 'wrap', columnGap: 1.75, rowGap: 0.25 }}
-        >
-          {reachLegend(needs.length).map(({ cls, label, colour }) => (
-            <Box component="li" key={cls} sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <BlockSwatch colour={colour} />
-              <Typography sx={KEY_SX}>{label}</Typography>
-            </Box>
-          ))}
-        </Box>
-        <Typography sx={KEY_SX}>Height shows residents</Typography>
-      </Box>
+      <ModelKey entries={reachLegend(needs.length)} />
 
       {credits}
     </Box>

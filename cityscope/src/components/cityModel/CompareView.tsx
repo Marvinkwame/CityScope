@@ -11,7 +11,7 @@ import type { Theme } from '@mui/material/styles';
 import { useCities } from '../../hooks/useCities';
 import { useCityReach } from '../../hooks/useCityReach';
 import { usePlay } from '../../hooks/usePlay';
-import { commonStops } from '../../lib/cityModel/words';
+import { commonStops, coverageWords, hardestLine } from '../../lib/cityModel/words';
 import { POPULATION_CREDIT } from '../../lib/reach/copy';
 import { pickStop } from '../../lib/reach/model';
 import type { NeedId, ReachMinutes, ReachPayload } from '../../lib/reach/model';
@@ -26,6 +26,8 @@ import CityHalf from './CityHalf';
 import type { WordsLayout } from './CityHalf';
 import CompareControls from './CompareControls';
 import ModelStage from './ModelStage';
+import NeedsAnswer from './NeedsAnswer';
+import { NOTE_SX } from './halfStyles';
 
 /** A city's figures and block colours, from the same functions the map uses. */
 function useAnswer(
@@ -118,19 +120,31 @@ function CompareView() {
       choices={choicesBeside(other, city)}
       onChoose={(id) => setCity(which, id)}
       onShowOnMap={
-        onMap &&
-        (() => {
-          showOnMap(onMap, { minutes, needs });
-          // The side panel this was opened from would cover a phone's map.
-          if (phone) useUIStore.getState().setSidebarOpen(false);
-        })
+        onMap && summary
+          ? () => {
+              showOnMap(onMap, { minutes, needs });
+              // The side panel this was opened from would cover a phone's map.
+              if (phone) useUIStore.getState().setSidebarOpen(false);
+            }
+          : undefined
       }
-      reach={reach}
-      summary={summary}
-      needs={needs}
-      minutes={minutes}
+      coverage={summary && reach.data && coverageWords(reach.data.meta)}
       layout={layout}
-    />
+      below={
+        // The line stays when it has nothing to say, so the model doesn't jump.
+        summary && <Typography sx={{ ...NOTE_SX, minHeight: '1.45em', mt: 0.25 }}>{hardestLine(summary.perNeed, needs)}</Typography>
+      }
+    >
+      <NeedsAnswer
+        key={city.id}
+        name={city.name}
+        reach={reach}
+        summary={summary}
+        needs={needs}
+        minutes={minutes}
+        compact={layout !== 'corner'}
+      />
+    </CityHalf>
   );
 
   const credits = <Credits />;
