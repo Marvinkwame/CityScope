@@ -8,19 +8,7 @@ import { flyToPlace } from '../../lib/flyToPlace';
 import type { CardRowView } from '../../lib/reach/card';
 import { MONO, ROLE } from '../../theme';
 import CategoryIcon from '../results/CategoryIcon';
-
-/** Read by screen readers, invisible on screen. */
-const VISUALLY_HIDDEN = {
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  p: 0,
-  m: '-1px',
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-} as const;
+import { VISUALLY_HIDDEN } from '../visuallyHidden';
 
 const ROW_SX = {
   width: '100%',
