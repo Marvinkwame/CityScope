@@ -37,11 +37,15 @@ export function useClockAnswer(
     () => (answers && blocks ? weekShares(answers, columnsFor(blocks.features), minutes, blocks.meta.metresPerMinute) : null),
     [answers, blocks, minutes],
   );
-  const classes = useMemo(() => {
-    if (!blocks) return undefined;
-    if (!answers) return noAnswer(blocks.features.length);
-    return clockClasses(answers, columnsFor(blocks.features), minutes, blocks.meta.metresPerMinute, slot);
-  }, [answers, blocks, minutes, slot]);
+  const answered = useMemo(
+    () =>
+      answers && blocks
+        ? clockClasses(answers, columnsFor(blocks.features), minutes, blocks.meta.metresPerMinute, slot)
+        : undefined,
+    [answers, blocks, minutes, slot],
+  );
+  // Apart from the time, so the model isn't coloured again, grey on grey, at every half hour.
+  const grey = useMemo(() => drawn && noAnswer(drawn.features.length), [drawn]);
 
-  return { ...clock, blocks, shares, classes };
+  return { ...clock, blocks, shares, classes: answered ?? grey };
 }
