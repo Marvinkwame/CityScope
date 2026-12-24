@@ -1,5 +1,6 @@
 import { afterEach, expect, it } from 'vitest';
 import { useCityStore } from '../store/cityStore';
+import { useClockStore } from '../store/clockStore';
 import type { City } from '../store/cityStore';
 import { useCompareStore } from '../store/compareStore';
 import { useIsochroneStore } from '../store/isochroneStore';
@@ -37,6 +38,32 @@ it('keeps the selected block when that city is already on the map', () => {
   showOnMap(LONDON, { minutes: 10, needs: ['sm'] });
 
   expect(useReachStore.getState()).toMatchObject({ enabled: true, selectedCell: '89195da49b7ffff' });
+});
+
+it("shows a compared city's open supermarkets on the map at the same time", () => {
+  const { layers, setLayers } = useLayerStore.getState();
+  setLayers({ ...layers, heatmap: true });
+  useReachStore.getState().setEnabled(true);
+  useCompareStore.getState().openWith({ a: 'paris', b: 'london', minutes: 10, needs: ['sm'], slot: 100 });
+
+  showOnMap(LONDON, { minutes: 10, needs: ['sm'], slot: 100 });
+
+  expect(useCityStore.getState().selectedCity).toEqual(LONDON);
+  expect(useClockStore.getState()).toMatchObject({ enabled: true, slot: 100, mapSlot: 100 });
+  expect(useReachStore.getState()).toMatchObject({ enabled: false, minutes: 10 });
+  expect(useLayerStore.getState().layers.heatmap).toBe(false);
+  expect(useCompareStore.getState().open).toBe(false);
+});
+
+it('keeps the block selected in open supermarkets when that city is already on the map', () => {
+  useCityStore.getState().setCity(LONDON);
+  useClockStore.getState().open(20);
+  useReachStore.setState({ selectedCell: '89195da49b7ffff' });
+
+  showOnMap(LONDON, { minutes: 10, needs: ['sm'], slot: 100 });
+
+  expect(useClockStore.getState()).toMatchObject({ enabled: true, slot: 100 });
+  expect(useReachStore.getState().selectedCell).toBe('89195da49b7ffff');
 });
 
 it('turns off whatever Everyday reach cannot share the map with', () => {
