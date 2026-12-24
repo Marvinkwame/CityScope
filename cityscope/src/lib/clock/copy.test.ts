@@ -6,10 +6,12 @@ import {
   blockHoursWords,
   closedUntil,
   coveredLine,
+  hoursCredit,
   listedOnLine,
   noneOpenLine,
   openShareLine,
   openUntil,
+  pairWords,
   sliderWords,
   slotWords,
   tooFewLine,
@@ -70,6 +72,16 @@ describe('the figures in words', () => {
   it('tells a screen reader the time and the figure, with how high it could be unless that reads the same', () => {
     expect(sliderWords(316, 0.13, 0.47)).toBe('Sunday 14:00, at least 13%, at most 47%');
     expect(sliderWords(316, 0.131, 0.129)).toBe('Sunday 14:00, at least 13%');
+  });
+
+  it('tells a screen reader both cities at once', () => {
+    const paris = { name: 'Paris', shares: { low: 0.99, high: 0.995 } };
+    expect(pairWords(316, [paris, { name: 'Munich', shares: { low: 0.09, high: 0.28 } }])).toBe(
+      'Sunday 14:00. Paris, at least 99%, at most 99.5%. Munich, at least 9%, at most 28%',
+    );
+    expect(pairWords(76, [{ name: 'Berlin', shares: { low: 0.96, high: 0.96 } }, { name: 'London', shares: null }])).toBe(
+      'Tuesday 14:00. Berlin, at least 96%. London, no answer',
+    );
   });
 
   it('says why a city has no answer', () => {
@@ -133,6 +145,15 @@ describe('listedOnLine', () => {
   });
 });
 
+describe('hoursCredit', () => {
+  it('dates the hours when the date is known, and always says what they leave out', () => {
+    expect(hoursCredit('2026-10-20T12:00:00Z')).toBe(
+      'Hours are as listed on 20 Oct 2026. They can be wrong, and leave out public holidays.',
+    );
+    expect(hoursCredit(null)).toBe('Hours can be wrong, and leave out public holidays.');
+  });
+});
+
 describe('noneOpenLine', () => {
   const shop = {};
 
@@ -153,9 +174,9 @@ describe('noneOpenLine', () => {
 describe('CLOCK_KEY', () => {
   it("explains Everyday reach's three colours in this view's words", () => {
     expect(CLOCK_KEY).toEqual([
-      { label: 'An open one within reach', colour: REACH_CLASS.allMet },
-      { label: 'One within reach, none known to be open', colour: REACH_CLASS.oneMissing },
-      { label: 'None within reach at any hour', colour: REACH_CLASS.twoPlusMissing },
+      { label: 'An open one within reach', brief: 'An open one', colour: REACH_CLASS.allMet },
+      { label: 'One within reach, none known to be open', brief: 'None known to be open', colour: REACH_CLASS.oneMissing },
+      { label: 'None within reach at any hour', brief: 'None at any hour', colour: REACH_CLASS.twoPlusMissing },
     ]);
   });
 });
