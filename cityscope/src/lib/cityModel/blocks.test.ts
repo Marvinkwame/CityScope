@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { reachPayload } from '../../test/reachFixture';
 import type { ReachPayload } from '../reach/model';
-import { toModelCity } from './blocks';
+import { noAnswer, toModelCity } from './blocks';
 
 /** The fixture's two blocks: 0.01° of longitude apart, with 300 and 100 residents. */
 const twoBlocks = () => reachPayload();
@@ -73,5 +73,11 @@ describe('toModelCity', () => {
     const backwards = signedArea(toModelCity(oneBlock([...HEXAGON].reverse())).outline);
 
     expect(Math.sign(backwards)).toBe(Math.sign(forwards));
+  });
+});
+
+describe('noAnswer', () => {
+  it('puts every block in the class after the three that answer', () => {
+    expect(noAnswer(3)).toEqual(new Uint8Array([3, 3, 3]));
   });
 });
