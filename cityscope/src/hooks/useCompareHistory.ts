@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useCompareStore } from '../store/compareStore';
+import { comparisonOf, useCompareStore } from '../store/compareStore';
 
 /** Marks the comparison's step in the browser's history. It survives a reload, so the restored comparison adds no second one. */
 const STEP = { comparing: true } as const;
@@ -23,10 +23,10 @@ export function useCompareHistory(): void {
       if (!open && onComparisonStep()) window.history.back();
     });
     const follow = () => {
-      const { open, openWith, close, a, b, minutes, needs } = useCompareStore.getState();
+      const state = useCompareStore.getState();
       const comparing = onComparisonStep();
-      if (comparing && !open) openWith({ a, b, minutes, needs });
-      if (!comparing && open) close();
+      if (comparing && !state.open) state.openWith(comparisonOf(state));
+      if (!comparing && state.open) state.close();
     };
     window.addEventListener('popstate', follow);
     return () => {

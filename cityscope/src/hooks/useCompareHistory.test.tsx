@@ -28,6 +28,22 @@ it("the browser's Back closes the comparison and stays on the page, and Forward 
   expect(location.hash).toBe('#comparison');
 });
 
+it('Forward returns to the same question and time', async () => {
+  start();
+  act(() => compare().openWith({ a: 'berlin', b: 'munich', minutes: 10, needs: ['sm'], slot: 100 }));
+  act(() => compare().setSlot(120));
+
+  history.back();
+  await isOpen(false);
+  history.forward();
+  await isOpen(true);
+  expect(compare()).toMatchObject({ question: 'clock', slot: 120, minutes: 10 });
+
+  // Leaves the page's history as the next test expects it.
+  act(() => compare().close());
+  await waitFor(() => expect(history.state).toBeNull());
+});
+
 it('closing it any other way leaves no extra step behind', async () => {
   history.replaceState(null, '', '#map');
   start();
