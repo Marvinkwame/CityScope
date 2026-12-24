@@ -1,7 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { expect, it } from 'vitest';
+import { SHARE_HASH_PREFIX, encodeState } from '../lib/shareCodec';
 import { useCompareStore } from '../store/compareStore';
+import { resetStores } from '../test/stores';
 import { useCompareHistory } from './useCompareHistory';
 
 const compare = () => useCompareStore.getState();
@@ -40,6 +42,33 @@ it('Forward returns to the same question and time', async () => {
   expect(compare()).toMatchObject({ question: 'clock', slot: 120, minutes: 10 });
 
   // Leaves the page's history as the next test expects it.
+  act(() => compare().close());
+  await waitFor(() => expect(history.state).toBeNull());
+});
+
+it('Forward opens the comparison in the link when the page was reloaded in between', async () => {
+  const link = encodeState({
+    v: 1,
+    city: 'berlin',
+    view: { lng: 13.4, lat: 52.5, zoom: 11, bearing: 0, pitch: 0 },
+    layers: { roads: false, buildings: false, districts: false, heatmap: false },
+    is3D: false,
+    compare: { a: 'berlin', b: 'munich', t: 20, n: ['sm'], s: 100 },
+  });
+  const beforeReload = start();
+  open();
+  history.replaceState(history.state, '', `${SHARE_HASH_PREFIX}${link}`);
+  history.back();
+  await isOpen(false);
+
+  beforeReload.unmount();
+  resetStores();
+  start();
+  history.forward();
+  await isOpen(true);
+
+  expect(compare()).toMatchObject({ a: 'berlin', b: 'munich', question: 'clock', slot: 100, minutes: 20, needs: ['sm'] });
+
   act(() => compare().close());
   await waitFor(() => expect(history.state).toBeNull());
 });

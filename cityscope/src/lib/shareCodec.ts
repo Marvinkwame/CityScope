@@ -242,3 +242,8 @@ export function decodeState(raw: string): ShareState | null {
     return null;
   }
 }
+
+/** The state in a page address's hash, or null when it holds none. */
+export function stateInHash(hash: string): ShareState | null {
+  return hash.startsWith(SHARE_HASH_PREFIX) ? decodeState(hash.slice(SHARE_HASH_PREFIX.length)) : null;
+}

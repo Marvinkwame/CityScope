@@ -9,7 +9,7 @@ import { useReachStore } from '../store/reachStore';
 import { useClockStore } from '../store/clockStore';
 import { useCompareStore } from '../store/compareStore';
 import { useCities } from './useCities';
-import { encodeState, decodeState, SHARE_HASH_PREFIX } from '../lib/shareCodec';
+import { encodeState, stateInHash, SHARE_HASH_PREFIX } from '../lib/shareCodec';
 import { collectShareState, applyShareState } from '../lib/shareState';
 
 export function useShareSync(): void {
@@ -21,9 +21,7 @@ export function useShareSync(): void {
   useEffect(() => {
     if (hydratedRef.current || !map || !cities) return;
     hydratedRef.current = true;
-    const hash = window.location.hash;
-    if (!hash.startsWith(SHARE_HASH_PREFIX)) return;
-    const state = decodeState(hash.slice(SHARE_HASH_PREFIX.length));
+    const state = stateInHash(window.location.hash);
     if (state) applyShareState(state, map, cities);
   }, [map, cities]);
 

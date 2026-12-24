@@ -12,7 +12,7 @@ import { useHeatmapStore } from '../store/heatmapStore';
 import { useGeoSearchStore } from '../store/geoSearchStore';
 import { useReachStore } from '../store/reachStore';
 import { clearBlockViews } from './viewExclusivity';
-import { effectiveClock, effectiveReach, type ShareCompare, type ShareState } from './shareCodec';
+import { effectiveClock, effectiveReach, stateInHash, type ShareCompare, type ShareState } from './shareCodec';
 
 // Module-level flag so MapView can suppress its city-change reset/flyTo while we hydrate.
 let hydrating = false;
@@ -20,6 +20,14 @@ export const isHydrating = (): boolean => hydrating;
 
 function shareCompare({ a, b, minutes, needs, slot }: Comparison): ShareCompare {
   return { a, b, t: minutes, n: needs, ...(slot === undefined ? {} : { s: slot }) };
+}
+
+const comparisonFrom = ({ a, b, t, n, s }: ShareCompare): Comparison => ({ a, b, minutes: t, needs: n, slot: s });
+
+/** The comparison in the page's address, if there is one. */
+export function comparisonInLink(): Comparison | null {
+  const compared = stateInHash(window.location.hash)?.compare;
+  return compared ? comparisonFrom(compared) : null;
 }
 
 export function collectShareState(map: MapboxMap): ShareState {
@@ -115,7 +123,7 @@ export function applyShareState(state: ShareState, map: MapboxMap, cities: City[
   const comparison = useCompareStore.getState();
   const compared = state.compare;
   if (compared && [compared.a, compared.b].every((id) => cities.some((c) => c.id === id))) {
-    comparison.openWith({ a: compared.a, b: compared.b, minutes: compared.t, needs: compared.n, slot: compared.s });
+    comparison.openWith(comparisonFrom(compared));
   } else {
     comparison.close();
   }

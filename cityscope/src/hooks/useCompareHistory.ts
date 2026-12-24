@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { comparisonInLink } from '../lib/shareState';
 import { comparisonOf, useCompareStore } from '../store/compareStore';
 
 /** Marks the comparison's step in the browser's history. It survives a reload, so the restored comparison adds no second one. */
@@ -17,15 +18,18 @@ function onComparisonStep(): boolean {
  */
 export function useCompareHistory(): void {
   useEffect(() => {
+    // The store forgets with a reload; the step's own link doesn't.
+    let remembered = useCompareStore.getState().open;
     const unsubscribe = useCompareStore.subscribe(({ open }, before) => {
       if (open === before.open) return;
+      remembered = true;
       if (open && !onComparisonStep()) window.history.pushState(STEP, '');
       if (!open && onComparisonStep()) window.history.back();
     });
     const follow = () => {
       const state = useCompareStore.getState();
       const comparing = onComparisonStep();
-      if (comparing && !state.open) state.openWith(comparisonOf(state));
+      if (comparing && !state.open) state.openWith((remembered ? null : comparisonInLink()) ?? comparisonOf(state));
       if (!comparing && state.open) state.close();
     };
     window.addEventListener('popstate', follow);
