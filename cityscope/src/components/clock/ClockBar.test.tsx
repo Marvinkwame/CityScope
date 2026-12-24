@@ -6,6 +6,7 @@ import type { ShareState } from '../../lib/shareCodec';
 import { useCityStore } from '../../store/cityStore';
 import type { City } from '../../store/cityStore';
 import { useClockStore } from '../../store/clockStore';
+import { useCompareStore } from '../../store/compareStore';
 import { useReachStore } from '../../store/reachStore';
 import { useUIStore } from '../../store/uiStore';
 import { heldAnswer, stubApi } from '../../test/fetchStub';
@@ -206,6 +207,16 @@ describe('moving through the week', () => {
     act(() => vi.advanceTimersByTime(5000));
     expect(clock().slot).toBe(SUN_14);
     expect(button('Next 24 hours')).toBeInTheDocument();
+  });
+
+  it('stops playing when the comparison opens over it', async () => {
+    await openBar(SUN_14);
+    vi.useFakeTimers();
+    fireEvent.click(button('Next 24 hours'));
+
+    act(() => useCompareStore.getState().openWith({ a: 'berlin', b: 'munich', minutes: 15, needs: ['sm'], slot: SUN_14 }));
+    act(() => vi.advanceTimersByTime(5000));
+    expect(clock().slot).toBe(SUN_14);
   });
 
   it('stops playing when a link or an example gives another time', async () => {

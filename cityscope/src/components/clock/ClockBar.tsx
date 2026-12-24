@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -29,6 +29,7 @@ import { columnsFor } from '../../lib/reach/summary';
 import { WAKING_WORDS } from '../../lib/serverStatus';
 import { clearBlockViews } from '../../lib/viewExclusivity';
 import { useClockStore } from '../../store/clockStore';
+import { useCompareStore } from '../../store/compareStore';
 import { useReachStore } from '../../store/reachStore';
 import { useUIStore } from '../../store/uiStore';
 import { INK_1, MONO, QUIET_TEXT, ROLE } from '../../theme';
@@ -186,6 +187,15 @@ function ReadyBar({ hours, payload, minutes }: ReadyProps) {
   }, [slot, setSlot, hours]);
 
   const { playing, toggle, stop } = usePlay(dayAhead(slot ?? 0), setSlot, PLAY_STEP_MS);
+
+  // The comparison covers the map, which would go on recolouring underneath and slow it down.
+  useEffect(
+    () =>
+      useCompareStore.subscribe(({ open }) => {
+        if (open) stop();
+      }),
+    [stop],
+  );
 
   const k = payload.meta.metresPerMinute;
   const shares = useMemo(() => weekShares(hours, columnsFor(payload.features), minutes, k), [hours, payload, minutes, k]);

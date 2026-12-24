@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useClockStore } from '../../store/clockStore';
+import { useCompareStore } from '../../store/compareStore';
 import { useMapStore } from '../../store/mapStore';
 import { useReachStore } from '../../store/reachStore';
 import { heldAnswer, stubApi } from '../../test/fetchStub';
@@ -67,6 +68,25 @@ it('says it is loading beside the switch', async () => {
   release({ status: 200, body: hoursFile() });
   await screen.findByText(HOLIDAYS);
   expect(screen.queryByRole('progressbar')).toBeNull();
+});
+
+it("compares the map's city with another, at the same time and walking time", async () => {
+  const user = await turnClockOn();
+  act(() => {
+    useClockStore.getState().setSlot(100);
+    useReachStore.getState().setMinutes(10);
+  });
+
+  await user.click(screen.getByRole('button', { name: 'Compare with another city' }));
+
+  expect(useCompareStore.getState()).toMatchObject({
+    open: true,
+    question: 'clock',
+    a: 'berlin',
+    b: 'munich',
+    minutes: 10,
+    slot: 100,
+  });
 });
 
 it('says what is covered, and how much of it lists its hours', async () => {
