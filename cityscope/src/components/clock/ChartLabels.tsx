@@ -8,10 +8,13 @@ const DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 const LABEL_SX = { color: 'rgba(255,255,255,0.62)' } as const;
 
-/** The days under a whole week's chart, the chosen one in gold. */
-export function DayLabels({ slot }: { slot: number }) {
+/** The days under a whole week's chart, the chosen one in gold. `tight` where every pixel of height counts. */
+export function DayLabels({ slot, tight = false }: { slot: number; tight?: boolean }) {
   return (
-    <Box aria-hidden sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', mt: 0.75, textAlign: 'center' }}>
+    <Box
+      aria-hidden
+      sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', mt: tight ? 0 : 0.75, textAlign: 'center' }}
+    >
       {DAYS.map((day) => (
         <Typography
           key={day}

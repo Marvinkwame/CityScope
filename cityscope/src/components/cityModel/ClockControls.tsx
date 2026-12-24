@@ -95,7 +95,8 @@ function ClockControls({
         {!phone && !short && key}
       </Box>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: `${phone || short ? 58 : 76}px minmax(0, 1fr)`, mt: 0.5 }}>
+      {/* The names' column has room for Amsterdam, the longest that can answer. */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: `${phone || short ? 68 : 78}px minmax(0, 1fr)`, mt: 0.5 }}>
         <Box
           aria-hidden
           sx={{
@@ -138,7 +139,7 @@ function ClockControls({
               )}
             </Box>
           </WeekSlider>
-          {phone ? <HourLabels /> : <DayLabels slot={slot} />}
+          {phone ? <HourLabels /> : <DayLabels slot={slot} tight={short} />}
         </Box>
       </Box>
 
