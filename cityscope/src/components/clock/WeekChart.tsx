@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { KeyboardEvent, PointerEvent, Ref } from 'react';
 import Box from '@mui/material/Box';
 import { openRuns, slotAt, stepArea } from '../../lib/clock/chart';
-import { sliderWords } from '../../lib/clock/copy';
+import { blockHoursWords, sliderWords } from '../../lib/clock/copy';
 import { DAY_SLOTS, SLOTS, moveSlot } from '../../lib/clock/model';
 import type { WeekShares } from '../../lib/clock/week';
 import { INK, ROLE, SURFACE } from '../../theme';
@@ -131,7 +131,7 @@ export function WeekChart({ shares, from, to, height, slot, blockHours, onPrevie
         aria-valuemin={0}
         aria-valuemax={SLOTS - 1}
         aria-valuenow={slot}
-        aria-valuetext={sliderWords(slot, shares.low[slot])}
+        aria-valuetext={sliderWords(slot, shares.low[slot], shares.high[slot])}
         onKeyDown={onKeyDown}
         onPointerDown={(event) => {
           if (event.button !== 0) return;
@@ -190,7 +190,7 @@ export function WeekChart({ shares, from, to, height, slot, blockHours, onPrevie
           viewBox={`0 0 ${to - from} 1`}
           preserveAspectRatio="none"
           role="img"
-          aria-label="When this block has an open one within reach"
+          aria-label={blockHoursWords(blockHours, from, to)}
           sx={{ display: 'block', width: '100%', height: 4, mt: '4px' }}
         >
           {openRuns(blockHours, from, to).map(([first, length]) => (

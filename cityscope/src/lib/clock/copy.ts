@@ -4,6 +4,7 @@ import { REACH_CLASS } from '../../theme';
 import { coverageWords } from '../cityModel/words';
 import { formatDate, percent } from '../reach/copy';
 import type { ReachMeta } from '../reach/model';
+import { openRuns } from './chart';
 import { DAY_SLOTS, SLOT_MINUTES } from './model';
 import type { HoursMeta } from './model';
 
@@ -72,9 +73,46 @@ export function noneOpenLine(
   return `No supermarket within ${minutes} minutes, at any hour`;
 }
 
-/** The chart's value for a screen reader. */
-export function sliderWords(slot: number, low: number): string {
-  return `${slotWords(slot, 'long')}, at least ${percent(low)}`;
+/** The chart's value for a screen reader. The figure keeps quiet meanwhile, so this says how high it could be too. */
+export function sliderWords(slot: number, low: number, high: number): string {
+  const atMost = percent(low) === percent(high) ? '' : `, at most ${percent(high)}`;
+  return `${slotWords(slot, 'long')}, at least ${percent(low)}${atMost}`;
+}
+
+/** One day's open half hours: "8:00 to 12:00 and 14:00 to midnight". */
+function dayHours(open: Uint8Array, day: number): string {
+  const runs = openRuns(open, day * DAY_SLOTS, (day + 1) * DAY_SLOTS);
+  if (runs.length === 0) return 'none known';
+  if (runs[0][1] === DAY_SLOTS) return 'all day';
+  return runs
+    .map(([first, length]) => {
+      const end = first + length;
+      return `${clockTime(first * SLOT_MINUTES)} to ${end === DAY_SLOTS ? 'midnight' : clockTime(end * SLOT_MINUTES)}`;
+    })
+    .join(' and ');
+}
+
+function dayRange(first: number, last: number): string {
+  if (first === last) return DAYS[first];
+  if (last - first === 6) return 'every day';
+  return `${DAYS[first]} ${last - first === 1 ? 'and' : 'to'} ${DAYS[last]}`;
+}
+
+/**
+ * A block's open hours for a screen reader, over the whole days from one half
+ * hour to another. Days that follow each other with the same hours are said
+ * together.
+ */
+export function blockHoursWords(open: Uint8Array, from: number, to: number): string {
+  const groups: { first: number; last: number; hours: string }[] = [];
+  for (let day = from / DAY_SLOTS; day < to / DAY_SLOTS; day++) {
+    const hours = dayHours(open, day);
+    const before = groups.at(-1);
+    if (before?.hours === hours) before.last = day;
+    else groups.push({ first: day, last: day, hours });
+  }
+  const said = groups.map(({ first, last, hours }) => `${dayRange(first, last)}, ${hours}`).join('; ');
+  return `When this block has an open one within reach: ${said}`;
 }
 
 export function tooFewLine({ cityName, listedShare }: Pick<HoursMeta, 'cityName' | 'listedShare'>): string {

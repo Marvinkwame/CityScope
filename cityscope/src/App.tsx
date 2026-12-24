@@ -11,10 +11,13 @@ import WelcomeDialog from './components/WelcomeDialog';
 import ServerStatusPill from './components/ServerStatusPill';
 import CompareGate from './components/CompareGate';
 import { useCityStore } from './store/cityStore';
+import { useCompareHistory } from './hooks/useCompareHistory';
 import { useShareSync } from './hooks/useShareSync';
 
 function App() {
   const selectedCity = useCityStore((state) => state.selectedCity);
+  // First, so it sees a link open the comparison.
+  useCompareHistory();
   useShareSync();
 
   return (

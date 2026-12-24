@@ -3,8 +3,8 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
+import { useClock } from '../hooks/useClock';
 import { useServerStatus } from '../hooks/useServerStatus';
-import { useClockStore } from '../store/clockStore';
 import { useUIStore } from '../store/uiStore';
 import { INK_1, MONO, ROLE } from '../theme';
 import PulseDot from './PulseDot';
@@ -15,12 +15,12 @@ const SHOW_AFTER_MS = 1500;
 /**
  * The cold-start status for visitors who don't see the welcome card. While
  * the card is open it shows the same status itself, so the pill stays away. It
- * also gives way to the open supermarkets bar, which says what it waits for in
- * the pill's own place.
+ * also gives way to the open supermarkets bar while that is loading or has
+ * failed, and otherwise moves above it, under the search box.
  */
 function ServerStatusPill() {
   const welcomeOpen = useUIStore((s) => s.welcomeOpen);
-  const clockOn = useClockStore((s) => s.enabled);
+  const { availability: bar } = useClock();
   const { status, retry } = useServerStatus();
   const [slow, setSlow] = useState(false);
 
@@ -33,7 +33,7 @@ function ServerStatusPill() {
     return () => clearTimeout(timer);
   }, [status]);
 
-  if (welcomeOpen || clockOn || status === 'ready') return null;
+  if (welcomeOpen || bar === 'loading' || bar === 'error' || status === 'ready') return null;
   if (status === 'waking' && !slow) return null;
 
   return (
@@ -43,7 +43,7 @@ function ServerStatusPill() {
       sx={{
         position: 'absolute',
         left: '50%',
-        bottom: { xs: 40, sm: 32 },
+        ...(bar === 'off' ? { bottom: { xs: 40, sm: 32 } } : { top: 72 }),
         transform: 'translateX(-50%)',
         zIndex: 11,
         display: 'flex',

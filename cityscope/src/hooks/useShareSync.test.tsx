@@ -157,6 +157,18 @@ it('writes the link 400 ms after the last change', async () => {
   expect(sharedState()).toMatchObject({ view: { lng: 13.5 }, reach: { t: 20 } });
 });
 
+it("keeps the browser's note of an open comparison when it writes the link", async () => {
+  await openPlainPage();
+  history.replaceState({ comparing: true }, '');
+
+  setMinutes(20);
+  act(() => useReachStore.getState().setEnabled(true));
+  advance(400);
+
+  expect(sharedState()).toMatchObject({ reach: { t: 20 } });
+  expect(history.state).toEqual({ comparing: true });
+});
+
 const POINT = { lng: 13.41, lat: 52.51 };
 const CITY_CENTRE = { lng: 13.4, lat: 52.5 };
 const POLYGON: PolygonGeometry = {

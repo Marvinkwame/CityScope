@@ -87,6 +87,20 @@ describe('the figure', () => {
     expect(figure()).toContain('At least75%');
     expect(figure()).not.toContain('At most');
   });
+
+  it('is read out as it changes, but not over the chart, which says it itself', async () => {
+    const { user } = await openBar(SUN_14, { minutes: 10 });
+    const live = () => bar().querySelector('[aria-live]')?.getAttribute('aria-live');
+    expect(live()).toBe('polite');
+
+    act(() => chart().focus());
+    expect(live()).toBe('off');
+    expect(chart()).toHaveAttribute('aria-valuetext', 'Sunday 14:00, at least 0%, at most 75%');
+
+    await user.tab({ shift: true });
+    expect(button('Close open supermarkets')).toHaveFocus();
+    expect(live()).toBe('polite');
+  });
 });
 
 describe('moving through the week', () => {
@@ -221,7 +235,10 @@ describe('a block', () => {
       "Unnamed supermarket, 10 min, doesn't list its hours",
     ]);
     // One run of open hours a day.
-    expect(screen.getByRole('img', { name: /has an open one within reach/ }).querySelectorAll('rect')).toHaveLength(7);
+    const strip = screen.getByRole('img', {
+      name: 'When this block has an open one within reach: Monday to Saturday, 7:30 to 22:00; Sunday, 8:00 to 22:00',
+    });
+    expect(strip.querySelectorAll('rect')).toHaveLength(7);
     // The city's figure stays.
     expect(figure()).toContain('At least75%');
 
@@ -261,6 +278,7 @@ describe('where the bar is narrow', () => {
       'Unnamed supermarketHours not listed10 min',
     ]);
     expect(bar()).not.toHaveTextContent('At least');
+    expect(screen.getByRole('img', { name: 'When this block has an open one within reach: Sunday, 8:00 to 22:00' })).toBeInTheDocument();
     await user.click(button('Next day'));
     expect(clock().slot).toBe(28);
     await user.click(button('Previous day'));
