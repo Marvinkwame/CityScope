@@ -53,8 +53,9 @@ function ClockControls({
   const day = Math.floor(slot / DAY_SLOTS);
   const [from, to] = phone ? [day * DAY_SLOTS, (day + 1) * DAY_SLOTS] : [0, SLOTS];
   const height = short ? 17 : phone ? 26 : 34;
-  const said = cities.map(({ name, clock: { shares } }) => ({
+  const said = cities.map(({ name, clock: { availability, shares } }) => ({
     name,
+    loading: availability === 'loading',
     shares: shares && { low: shares.low[slot], high: shares.high[slot] },
   }));
   const key = <ModelKey entries={CLOCK_KEY.map(({ label, brief, colour }) => ({ label: phone ? brief : label, colour }))} />;

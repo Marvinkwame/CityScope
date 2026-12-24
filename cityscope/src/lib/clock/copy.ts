@@ -82,12 +82,15 @@ export function sliderWords(slot: number, low: number, high: number): string {
   return `${slotWords(slot, 'long')}, ${sharesWords(low, high)}`;
 }
 
-/** The same for two cities' charts under one slider. A city without shares can't answer, or hasn't yet. */
+/** The same for two cities' charts under one slider. A city without shares can't answer, unless it is still loading. */
 export function pairWords(
   slot: number,
-  cities: readonly { name: string; shares: { low: number; high: number } | null }[],
+  cities: readonly { name: string; shares: { low: number; high: number } | null; loading?: boolean }[],
 ): string {
-  const said = cities.map(({ name, shares }) => `${name}, ${shares ? sharesWords(shares.low, shares.high) : 'no answer'}`);
+  const said = cities.map(({ name, shares, loading }) => {
+    if (shares) return `${name}, ${sharesWords(shares.low, shares.high)}`;
+    return `${name}, ${loading ? 'loading' : 'no answer'}`;
+  });
   return [slotWords(slot, 'long'), ...said].join('. ');
 }
 

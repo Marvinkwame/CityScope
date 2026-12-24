@@ -82,6 +82,9 @@ describe('the figures in words', () => {
     expect(pairWords(76, [{ name: 'Berlin', shares: { low: 0.96, high: 0.96 } }, { name: 'London', shares: null }])).toBe(
       'Tuesday 14:00. Berlin, at least 96%. London, no answer',
     );
+    expect(pairWords(76, [{ name: 'Berlin', shares: null, loading: true }, { name: 'London', shares: null }])).toBe(
+      'Tuesday 14:00. Berlin, loading. London, no answer',
+    );
   });
 
   it('says why a city has no answer', () => {
