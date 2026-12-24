@@ -34,7 +34,7 @@ This page holds the method, the measured results and the known failures. The [RE
 - **What is drawn.** One hexagonal column per populated block, in the map's three shades. A column stands half a metre tall for each resident, and never less than 30 m; that is five times the map's columns, because a whole city is seen from much further away. There is no terrain and there are no rivers: a gap is where no residents are counted.
 - **One scale.** Both halves share one camera, so turning or zooming one does the same to the other, and one scale bar holds for both.
 - **One shape per city.** Every block takes the shape of the block in the middle of its city, so a whole city is drawn as one shape repeated. In London, New York and Tokyo that puts a corner at most 2.1 m out, on blocks about 400 m across.
-- **One question.** Both halves use the same needs and the same time limit, chosen from the limits both cities offer.
+- **One question at a time.** Both halves use the same needs and the same time limit, chosen from the limits both cities offer. A switch at the top asks them about [open supermarkets](#open-supermarkets-by-the-hour) instead.
 
 **It is not a ranking.** London's figure covers all 33 boroughs, out to the green belt, while Paris's stops at its 20 arrondissements and leaves out its suburbs. Each figure sits beside what it covers for that reason, and OpenStreetMap is more complete in some cities than in others.
 
@@ -55,6 +55,10 @@ Share of residents with an open supermarket within 15 minutes' walk, from the ma
 - **Three quarters must list their hours.** Below 75% the gap would be too wide to say anything, so the app says so instead of drawing a chart: London (47%), New York (54%), Sydney (56%) and Tokyo (28%).
 - **How the hours are read.** Strictly: a text the reader doesn't fully understand, such as a season or an open end, counts as not listed rather than as a guess. That is 22 of the 3,318 listed in the four cities. The rest were compared with the [`opening_hours`](https://github.com/opening-hours/opening_hours.js) library at all 336 half hours of a week, with no differences. Rules for public and school holidays are left out, because an ordinary week has none.
 - **Which shops a block needs.** The build searches the streets outward from every supermarket, up to 20 minutes at the fast end of the city's pace, and keeps for each block only the shops that are its nearest open one at some half hour, plus its nearest one that lists nothing. It writes nothing unless every block's nearest supermarket is at exactly the distance Everyday reach stored. The result is 18–71 KB per city, and the browser does the rest.
+
+![Paris and Munich as 3D models on a Sunday at 14:00: nearly all of Paris is bright, and Munich only in a few patches, above a chart of each city's week](images/compare-paris-munich-sunday.png)
+
+*Paris and Munich on a Sunday at 14:00, within 15 minutes. Two cities can be asked together: one line moves through both weeks, each in its own city's local time, and each figure is the one that city's own map shows. A city with too few listed hours is drawn in grey, with the reason beside it.*
 
 **What it leaves out.** Public holidays. Kiosks, corner shops, bakeries and petrol stations, though a few kiosks are mapped as supermarkets and count. A shop that shuts five minutes from now still counts as open. And the hours are only as good as what people have entered: a shop that changed them since is wrong here too.
 
@@ -177,7 +181,7 @@ Both point features and area features are included; an area such as a park or a 
 - **2026-11-06:** live with straight-line distances at a fitted pace.
 - **2026-11-24 and 2026-11-26:** measured along the streets (Sydney first, then the other seven), each city matching the local build block for block; each city's map was unavailable for 18–51 seconds during its switch.
 - **2026-11-28:** walks cross paved areas and skip `foot=private` paths, again matching the local build block for block, with 17–51 seconds of unavailability per city.
-- **December 2026:** open supermarkets by the hour, in four cities.
+- **December 2026:** open supermarkets by the hour, in four cities, on the map and between two cities.
 
 ## Sources and licences
 
