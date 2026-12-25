@@ -47,6 +47,52 @@ describe('compareStore', () => {
     expect(compare()).toMatchObject({ a: 'paris', b: 'tokyo' });
   });
 
+  it('replaces a city without enough hours, and brings it back', () => {
+    open();
+    compare().ask('clock');
+    expect(compare()).toMatchObject({ question: 'clock', a: 'paris', b: 'munich', replaced: { b: 'london' } });
+
+    compare().ask('needs');
+    expect(compare()).toMatchObject({ question: 'needs', a: 'paris', b: 'london' });
+    expect(compare().replaced).toEqual({});
+  });
+
+  it('keeps a side the visitor has changed since', () => {
+    open();
+    compare().ask('clock');
+    compare().setCity(1, 'berlin');
+    expect(compare().replaced).toEqual({});
+
+    compare().ask('needs');
+    expect(compare()).toMatchObject({ a: 'paris', b: 'berlin' });
+  });
+
+  it('never puts a city back beside itself', () => {
+    open();
+    compare().ask('clock');
+    compare().setCity(0, 'london');
+    // It isn't missing any more, so nothing says it was replaced.
+    expect(compare().replaced).toEqual({});
+    compare().ask('needs');
+    expect(compare()).toMatchObject({ a: 'london', b: 'munich' });
+  });
+
+  it('asking the same question again changes nothing', () => {
+    open();
+    compare().ask('clock');
+    compare().setCity(1, 'london');
+    compare().ask('clock');
+    expect(compare()).toMatchObject({ question: 'clock', a: 'paris', b: 'london' });
+  });
+
+  it('opens exactly the pair it is given, whatever was replaced before', () => {
+    open();
+    compare().ask('clock');
+    compare().openWith({ ...PAIR, needs: [...PAIR.needs], slot: 100 });
+    expect(compare()).toMatchObject({ question: 'clock', a: 'paris', b: 'london' });
+    expect(compare().replaced).toEqual({});
+  });
+
   it('keeps at least one need chosen', () => {
     compare().openWith({ ...PAIR, needs: ['sm', 'pk'] });
     compare().toggleNeed('sm');

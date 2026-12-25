@@ -54,3 +54,16 @@ export function partnerFor(cityId: string): string {
 export function clockPartnerFor(cityId: string): 'munich' | 'paris' {
   return cityId === 'munich' ? 'paris' : 'munich';
 }
+
+/** On a computer, under the city that took its place. */
+export function replacedNote(name: string): string {
+  return `In place of ${name}, where too few supermarkets list their hours`;
+}
+
+/** The same on a phone, once for both cities. Null when neither was replaced. */
+export function replacedLine(swaps: readonly { from: string; to: string }[]): string | null {
+  if (swaps.length === 0) return null;
+  const one = swaps.length === 1;
+  const names = (which: 'from' | 'to') => swaps.map((swap) => swap[which]).join(' and ');
+  return `${names('from')} ${one ? 'lists' : 'list'} too few opening hours, so ${names('to')} ${one ? 'is' : 'are'} shown.`;
+}

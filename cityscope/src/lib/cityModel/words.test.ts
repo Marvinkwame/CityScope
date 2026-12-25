@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { NEED_IDS, REACH_MINUTES } from '../reach/model';
 import type { NeedId } from '../reach/model';
-import { clockPartnerFor, commonStops, coverageWords, hardestLine, partnerFor, reachSentence } from './words';
+import {
+  clockPartnerFor,
+  commonStops,
+  coverageWords,
+  hardestLine,
+  partnerFor,
+  reachSentence,
+  replacedLine,
+  replacedNote,
+} from './words';
 
 /** London's shares within 10 minutes. */
 const LONDON: Record<NeedId, number> = { sm: 0.66, ph: 0.74, dr: 0.71, sc: 0.91, pk: 0.91, st: 0.54 };
@@ -65,5 +74,22 @@ describe('clockPartnerFor', () => {
     expect(clockPartnerFor('paris')).toBe('munich');
     expect(clockPartnerFor('london')).toBe('munich');
     expect(clockPartnerFor('munich')).toBe('paris');
+  });
+});
+
+describe('a city that was replaced', () => {
+  it('is named beside the one that took its place', () => {
+    expect(replacedNote('London')).toBe('In place of London, where too few supermarkets list their hours');
+  });
+
+  it.each([
+    [[], null],
+    [[{ from: 'London', to: 'Munich' }], 'London lists too few opening hours, so Munich is shown.'],
+    [
+      [{ from: 'London', to: 'Paris' }, { from: 'Tokyo', to: 'Munich' }],
+      'London and Tokyo list too few opening hours, so Paris and Munich are shown.',
+    ],
+  ])('is said in one line where room is short: %o', (swaps, line) => {
+    expect(replacedLine(swaps)).toBe(line);
   });
 });

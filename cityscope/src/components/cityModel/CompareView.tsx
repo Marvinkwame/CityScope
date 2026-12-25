@@ -11,7 +11,14 @@ import type { Theme } from '@mui/material/styles';
 import { useCities } from '../../hooks/useCities';
 import { useCityReach } from '../../hooks/useCityReach';
 import { usePlay } from '../../hooks/usePlay';
-import { clockPartnerFor, commonStops, coverageWords, hardestLine } from '../../lib/cityModel/words';
+import {
+  clockPartnerFor,
+  commonStops,
+  coverageWords,
+  hardestLine,
+  replacedLine,
+  replacedNote,
+} from '../../lib/cityModel/words';
 import { hoursCredit } from '../../lib/clock/copy';
 import { PLAY_STEP_MS, dayAhead } from '../../lib/clock/model';
 import { POPULATION_CREDIT } from '../../lib/reach/copy';
@@ -91,7 +98,8 @@ function Credits({ hours }: { hours: string | null }) {
  */
 function CompareView() {
   const comparison = useCompareStore();
-  const { a, b, minutes: chosenMinutes, needs, question, slot, ask, close, setCity, setMinutes, setSlot, toggleNeed } = comparison;
+  const { a, b, minutes: chosenMinutes, needs, question, slot, replaced } = comparison;
+  const { ask, close, setCity, setMinutes, setSlot, toggleNeed } = comparison;
   const byClock = question === 'clock';
   const { data: cities } = useCities();
   const reachA = useCityReach(a);
@@ -121,6 +129,11 @@ function CompareView() {
   const nameB = onMapB?.name ?? payloadB?.meta.cityName ?? b;
   const choicesBeside = (other: string, shown: { id: string; name: string }) =>
     cities?.filter((city) => city.id !== other) ?? [shown];
+  const nameOf = (id: string) => cities?.find((city) => city.id === id)?.name ?? id;
+  const swaps = [
+    { from: replaced.a, to: nameA },
+    { from: replaced.b, to: nameB },
+  ].flatMap(({ from, to }) => (from ? [{ from: nameOf(from), to }] : []));
 
   const half = (
     which: 0 | 1,
@@ -133,6 +146,7 @@ function CompareView() {
   ): ReactNode => {
     const instead = cities?.find(({ id }) => id === clockPartnerFor(other) && id !== city.id);
     const covered = byClock ? clock.blocks : summary && reach.data;
+    const replacedHere = which === 0 ? replaced.a : replaced.b;
     return (
       <CityHalf
         pickerLabel={which === 0 ? 'First city' : 'Second city'}
@@ -149,6 +163,7 @@ function CompareView() {
             : undefined
         }
         coverage={covered && coverageWords(covered.meta)}
+        note={layout === 'corner' && replacedHere ? replacedNote(nameOf(replacedHere)) : undefined}
         layout={layout}
         // Only the figures: the chart says those itself, but not why a city has none.
         quiet={byClock && clock.shares !== null && (dayPlay.playing || onChart)}
@@ -245,6 +260,12 @@ function CompareView() {
           </Typography>
           <WalkingTime stops={stops} minutes={minutes} onChange={setMinutes} label={(stop) => `${stop} min`} />
         </Box>
+      )}
+
+      {layout !== 'corner' && swaps.length > 0 && (
+        <Typography sx={{ flex: 'none', px: 2, py: 0.75, fontSize: '0.8rem', lineHeight: 1.45, color: 'rgba(255,255,255,0.86)' }}>
+          {replacedLine(swaps)}
+        </Typography>
       )}
 
       <ModelStage

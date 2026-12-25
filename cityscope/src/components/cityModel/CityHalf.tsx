@@ -36,6 +36,8 @@ interface CityHalfProps {
   onShowOnMap: (() => void) | undefined;
   /** How much of the city is covered, once it is known. */
   coverage: string | undefined;
+  /** Why this city is here, when the visitor didn't choose it. */
+  note?: string;
   layout: WordsLayout;
   /** The answer isn't announced as it changes, because something else is saying it. */
   quiet?: boolean;
@@ -53,6 +55,7 @@ function CityHalf({
   onChoose,
   onShowOnMap,
   coverage,
+  note,
   layout,
   quiet = false,
   children,
@@ -102,6 +105,7 @@ function CityHalf({
           </IconButton>
         )}
         {coverage && <Typography sx={noteSx}>{coverage}</Typography>}
+        {note && <Typography sx={{ ...noteSx, mt: 0.25, maxWidth: 330, color: 'rgba(255,255,255,0.86)' }}>{note}</Typography>}
       </Box>
 
       {/* The answer takes the answer colour, and is announced as it changes. */}

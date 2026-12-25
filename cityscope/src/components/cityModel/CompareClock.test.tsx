@@ -303,6 +303,51 @@ it("says why a city can't answer, and offers one that can", async () => {
   expect(screen.getByRole('region', { name: 'Munich' })).toHaveFocus();
 });
 
+const LONDON_REPLACED = 'In place of London, where too few supermarkets list their hours';
+const LONDON_REPLACED_BRIEF = 'London lists too few opening hours, so Munich is shown.';
+
+it("never starts on a city that can't answer, and says which one it replaced", async () => {
+  stubCities();
+  const { user } = await openClock({ b: 'london', slot: undefined });
+
+  await user.click(button('Open supermarkets'));
+
+  expect(await half('Munich').findByText('25%')).toBeInTheDocument();
+  expect(half('Munich').getByText(LONDON_REPLACED)).toBeInTheDocument();
+  expect(screen.queryByText(LONDON_REPLACED_BRIEF)).not.toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'London' })).not.toBeInTheDocument();
+
+  await user.click(button('Everyday needs'));
+
+  expect(await half('London').findByText('25%')).toBeInTheDocument();
+  expect(screen.queryByText(LONDON_REPLACED)).not.toBeInTheDocument();
+});
+
+it.each([
+  ['a phone', PHONE],
+  ['a phone on its side', SIDEWAYS_PHONE],
+])('on %s, says which city was replaced once, above both', async (_where, media) => {
+  setMediaMatcher(media);
+  stubCities();
+  const { user } = await openClock({ b: 'london', slot: undefined });
+
+  await user.click(button('Open supermarkets'));
+
+  expect(await half('Munich').findByText('25%')).toBeInTheDocument();
+  expect(screen.getByText(LONDON_REPLACED_BRIEF)).toBeInTheDocument();
+  expect(screen.queryByText(LONDON_REPLACED)).not.toBeInTheDocument();
+});
+
+it('tells the truth when a listed city has too few hours after all', async () => {
+  stubCities({ '/api/cities/munich/hours': answer(tooFew('munich', 0.6)) });
+  const { user } = await openClock({ slot: undefined });
+
+  await user.click(button('Open supermarkets'));
+
+  expect(await half('Munich').findByText(/^Only 60%/)).toBeInTheDocument();
+  expect(half('Munich').queryByText(/%$/)).not.toBeInTheDocument();
+});
+
 it('offers two different cities when neither can answer', async () => {
   stubCities();
   const { user } = await openClock({ a: 'london', b: 'new-york' });
