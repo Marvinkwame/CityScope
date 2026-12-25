@@ -4,7 +4,7 @@ import Typography from '@mui/material/Typography';
 import { CLOCK_KEY, pairWords, slotWords } from '../../lib/clock/copy';
 import { DAY_SLOTS, SLOTS } from '../../lib/clock/model';
 import type { ReachMinutes } from '../../lib/reach/model';
-import { INK_1, MONO, ROLE } from '../../theme';
+import { INK_1, MONO, ROLE, SURFACE } from '../../theme';
 import { DayLabels, HourLabels } from '../clock/ChartLabels';
 import { PlayDayButton, TurnDayButton } from '../clock/ClockButtons';
 import { ShareAreas } from '../clock/WeekChart';
@@ -35,7 +35,7 @@ interface ClockControlsProps {
   credits: ReactNode;
 }
 
-/** The time asked of both cities, picked on their two weeks, and what the models' colours and heights mean. */
+/** The time asked of both cities, picked on their two weeks, and what the models' colours mean. */
 function ClockControls({
   cities,
   slot,
@@ -58,7 +58,16 @@ function ClockControls({
     loading: availability === 'loading',
     shares: shares && { low: shares.low[slot], high: shares.high[slot] },
   }));
-  const key = <ModelKey entries={CLOCK_KEY.map(({ label, brief, colour }) => ({ label: phone ? brief : label, colour }))} />;
+  const grey = cities.some(({ clock: { availability, shares } }) => !shares && availability !== 'loading');
+  const key = (
+    <ModelKey
+      entries={[
+        ...CLOCK_KEY.map(({ label, brief, colour }) => ({ label: phone ? brief : label, colour })),
+        ...(grey ? [{ label: 'No answer', colour: SURFACE.uncounted }] : []),
+      ]}
+      brief={phone || short}
+    />
+  );
 
   return (
     <Box

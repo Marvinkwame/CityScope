@@ -20,6 +20,7 @@ import {
   hardestLine,
   replacedLine,
   replacedNote,
+  shapesLine,
 } from '../../lib/cityModel/words';
 import { hoursCredit } from '../../lib/clock/copy';
 import { PLAY_STEP_MS, dayAhead } from '../../lib/clock/model';
@@ -273,7 +274,7 @@ function CompareView() {
 
       <Headline
         parts={parts}
-        under={layout === 'corner' ? null : replacedLine(swaps)}
+        under={layout === 'corner' ? shapesLine(question) : replacedLine(swaps)}
         compact={layout !== 'corner'}
         minutesMenu={
           byClock && phone ? (
@@ -327,6 +328,7 @@ function CompareView() {
           onPlay={timesPlay.toggle}
           needs={needs}
           onToggleNeed={toggleNeed}
+          compact={layout !== 'corner'}
           credits={layout === 'corner' ? null : credits}
         />
       )}

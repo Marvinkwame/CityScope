@@ -3,6 +3,7 @@
 import { formatResidents, percent } from '../reach/copy';
 import { NEED_IDS, REACH_MINUTES } from '../reach/model';
 import type { NeedId, ReachMeta, ReachMinutes } from '../reach/model';
+import type { Question } from '../../store/compareStore';
 
 const PLURALS: Readonly<Record<NeedId, string>> = {
   sm: 'supermarkets',
@@ -57,3 +58,12 @@ export function replacedLine(swaps: readonly { from: string; to: string }[]): st
   const names = (which: 'from' | 'to') => swaps.map((swap) => swap[which]).join(' and ');
   return `${names('from')} ${one ? 'lists' : 'list'} too few opening hours, so ${names('to')} ${one ? 'is' : 'are'} shown.`;
 }
+
+/** What a column is, and what its height and its colour say. */
+export function shapesLine(question: Question): string {
+  const bright = question === 'clock' ? 'a supermarket that is open' : 'everything chosen';
+  return `Each column is a block where people live. Taller means more people. Bright means they can walk to ${bright}.`;
+}
+
+/** The same beside the colours, on a phone. */
+export const SHAPES_BRIEF = 'Columns are blocks where people live. Taller means more.';

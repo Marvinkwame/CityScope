@@ -9,6 +9,8 @@ import {
   partnerFor,
   replacedLine,
   replacedNote,
+  SHAPES_BRIEF,
+  shapesLine,
 } from './words';
 
 /** London's shares within 10 minutes. */
@@ -78,5 +80,20 @@ describe('a city that was replaced', () => {
     ],
   ])('is said in one line where room is short: %o', (swaps, line) => {
     expect(replacedLine(swaps)).toBe(line);
+  });
+});
+
+describe('what the shapes mean', () => {
+  it('says what a column is, its height and its brightness, for each question', () => {
+    expect(shapesLine('clock')).toBe(
+      'Each column is a block where people live. Taller means more people. Bright means they can walk to a supermarket that is open.',
+    );
+    expect(shapesLine('needs')).toBe(
+      'Each column is a block where people live. Taller means more people. Bright means they can walk to everything chosen.',
+    );
+  });
+
+  it('says less on a phone, whose key is beside it', () => {
+    expect(SHAPES_BRIEF).toBe('Columns are blocks where people live. Taller means more.');
   });
 });

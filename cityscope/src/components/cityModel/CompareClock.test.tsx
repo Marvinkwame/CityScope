@@ -1,6 +1,7 @@
 import CssBaseline from '@mui/material/CssBaseline';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { SHAPES_BRIEF, shapesLine } from '../../lib/cityModel/words';
 import { atMostLine } from '../../lib/clock/copy';
 import { weekShares } from '../../lib/clock/week';
 import { percent } from '../../lib/reach/copy';
@@ -440,6 +441,7 @@ it('says when a city has no opening hours yet, and offers one that has', async (
 
   expect(await half('Berlin').findByText('No opening hours for this city yet')).toBeInTheDocument();
   expect(half('Berlin').getByRole('button', { name: 'Show Munich instead' })).toBeInTheDocument();
+  expect(screen.getByText('No answer')).toBeInTheDocument();
 });
 
 it('never offers a city itself', async () => {
@@ -533,7 +535,39 @@ it.each([
     'Hours are as listed on 20 Oct 2026. They can be wrong, and leave out public holidays.',
   );
   expect(within(screen.getByRole('list', { name: 'Block colours' })).getAllByRole('listitem')).toHaveLength(3);
-  expect(screen.getByText('Height shows residents')).toBeInTheDocument();
+});
+
+it.each([
+  ['a desktop', null],
+  ['a phone', PHONE],
+  ['a phone on its side', SIDEWAYS_PHONE],
+])('says what the shapes mean once on %s', async (_where, media) => {
+  if (media) setMediaMatcher(media);
+  stubCities();
+  await openAndWait();
+
+  expect(screen.queryAllByText(shapesLine('clock'))).toHaveLength(media ? 0 : 1);
+  expect(screen.queryAllByText(SHAPES_BRIEF)).toHaveLength(media ? 1 : 0);
+});
+
+it("explains the grey of a city that can't answer, only while there is one", async () => {
+  const london = heldAnswer();
+  stubCities({ '/api/cities/london/hours': () => london.answer });
+  await openAndWait();
+  const key = () =>
+    within(screen.getByRole('list', { name: 'Block colours' }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent);
+  expect(key()).toHaveLength(3);
+
+  act(() => compare().setCity(1, 'london'));
+  await half('London').findByText('Loading opening hours…');
+  expect(key()).toHaveLength(3);
+
+  london.release({ status: 200, body: tooFew('london', 0.47) });
+  await half('London').findByText(/^Only 47%/);
+  expect(key()).toHaveLength(4);
+  expect(key().at(-1)).toBe('No answer');
 });
 
 it('can be read everywhere', async () => {

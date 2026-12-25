@@ -1,6 +1,7 @@
 import CssBaseline from '@mui/material/CssBaseline';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { SHAPES_BRIEF, shapesLine } from '../../lib/cityModel/words';
 import { NEED_IDS } from '../../lib/reach/model';
 import { useCityStore } from '../../store/cityStore';
 import type { City } from '../../store/cityStore';
@@ -11,7 +12,7 @@ import { useUIStore } from '../../store/uiStore';
 import { expectReadable, parseColour } from '../../test/contrast';
 import { heldAnswer, stubApi } from '../../test/fetchStub';
 import { headline } from '../../test/headline';
-import { PHONE, setMediaMatcher } from '../../test/media';
+import { PHONE, SIDEWAYS_PHONE, setMediaMatcher } from '../../test/media';
 import { reachPayload } from '../../test/reachFixture';
 import { renderWithProviders } from '../../test/render';
 import { INK } from '../../theme';
@@ -243,8 +244,20 @@ it.each([
   expect(screen.getByRole('link', { name: 'OpenStreetMap' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
   const key = within(screen.getByRole('list', { name: 'Block colours' }));
   expect(key.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['All met', 'One missing', 'Two or more missing']);
-  expect(screen.getByText('Height shows residents')).toBeInTheDocument();
   expect(screen.queryAllByText(/^Hardest to reach/)).toHaveLength(phone ? 0 : 2);
+});
+
+it.each([
+  ['a desktop', null],
+  ['a phone', PHONE],
+  ['a phone on its side', SIDEWAYS_PHONE],
+])('says what the shapes mean once on %s', async (_where, media) => {
+  if (media) setMediaMatcher(media);
+  stubCities();
+  await openAndWait();
+
+  expect(screen.queryAllByText(shapesLine('needs'))).toHaveLength(media ? 0 : 1);
+  expect(screen.queryAllByText(SHAPES_BRIEF)).toHaveLength(media ? 1 : 0);
 });
 
 it.each([
