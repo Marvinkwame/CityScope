@@ -197,6 +197,14 @@ describe('shareCodec comparison entry', () => {
     expect(decoded(compare)).toEqual({ ...base, compare });
   });
 
+  it('round-trips the half hour of one about open supermarkets', () => {
+    expect(decoded({ ...compare, s: 316 })).toEqual({ ...base, compare: { ...compare, s: 316 } });
+  });
+
+  it.each([336, -1, 1.5, 'x', null])('drops only a half hour the week does not have: %s', (s) => {
+    expect(decoded({ ...compare, s })).toEqual({ ...base, compare });
+  });
+
   it.each([
     ['the same city twice', { ...compare, b: 'paris' }],
     ['no second city', { ...compare, b: undefined }],

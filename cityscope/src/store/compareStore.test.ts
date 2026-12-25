@@ -7,6 +7,7 @@ import { useReachStore } from './reachStore';
 afterEach(resetStores);
 
 const compare = () => useCompareStore.getState();
+const SUNDAY_14 = 316;
 const PAIR = { a: 'paris', b: 'london', minutes: 10, needs: [...NEED_IDS] } as const;
 const open = () => compare().openWith({ ...PAIR, needs: [...PAIR.needs] });
 
@@ -18,6 +19,18 @@ describe('compareStore', () => {
   it('opens on the pair, time and needs it is given', () => {
     open();
     expect(compare()).toMatchObject({ open: true, ...PAIR });
+  });
+
+  it('opens on Everyday needs, or on open supermarkets at the time it is given', () => {
+    open();
+    expect(compare()).toMatchObject({ question: 'needs', slot: SUNDAY_14 });
+
+    compare().openWith({ ...PAIR, needs: [...PAIR.needs], slot: 100 });
+    expect(compare()).toMatchObject({ question: 'clock', slot: 100 });
+
+    // The time is still there for whoever asks about open supermarkets again.
+    open();
+    expect(compare()).toMatchObject({ question: 'needs', slot: 100 });
   });
 
   it('keeps the pair when it closes', () => {

@@ -73,10 +73,25 @@ export function noneOpenLine(
   return `No supermarket within ${minutes} minutes, at any hour`;
 }
 
+function sharesWords(low: number, high: number): string {
+  return `at least ${percent(low)}${percent(low) === percent(high) ? '' : `, at most ${percent(high)}`}`;
+}
+
 /** The chart's value for a screen reader. The figure keeps quiet meanwhile, so this says how high it could be too. */
 export function sliderWords(slot: number, low: number, high: number): string {
-  const atMost = percent(low) === percent(high) ? '' : `, at most ${percent(high)}`;
-  return `${slotWords(slot, 'long')}, at least ${percent(low)}${atMost}`;
+  return `${slotWords(slot, 'long')}, ${sharesWords(low, high)}`;
+}
+
+/** The same for two cities' charts under one slider. A city without shares can't answer, unless it is still loading. */
+export function pairWords(
+  slot: number,
+  cities: readonly { name: string; shares: { low: number; high: number } | null; loading?: boolean }[],
+): string {
+  const said = cities.map(({ name, shares, loading }) => {
+    if (shares) return `${name}, ${sharesWords(shares.low, shares.high)}`;
+    return `${name}, ${loading ? 'loading' : 'no answer'}`;
+  });
+  return [slotWords(slot, 'long'), ...said].join('. ');
 }
 
 /** One day's open half hours: "8:00 to 12:00 and 14:00 to midnight". */
@@ -128,13 +143,19 @@ export function listedOnLine(hoursAsOf: string | null): string {
   return `Hours are as listed on OpenStreetMap${hoursAsOf ? ` on ${formatDate(hoursAsOf)}` : ''}, and can be wrong.`;
 }
 
+/** The same in the comparison's credits, which have no panel beside them to say what the hours leave out. */
+export function hoursCredit(hoursAsOf: string | null): string {
+  const limits = 'be wrong, and leave out public holidays.';
+  return hoursAsOf ? `Hours are as listed on ${formatDate(hoursAsOf)}. They can ${limits}` : `Hours can ${limits}`;
+}
+
 export function openShareLine(share: number): string {
   return `Of the supermarkets that list their hours, ${percent(share)} are open at this time.`;
 }
 
-/** What the map's colours mean here: Everyday reach's three, in this view's words. */
-export const CLOCK_KEY: readonly { label: string; colour: string }[] = [
-  { label: 'An open one within reach', colour: REACH_CLASS.allMet },
-  { label: 'One within reach, none known to be open', colour: REACH_CLASS.oneMissing },
-  { label: 'None within reach at any hour', colour: REACH_CLASS.twoPlusMissing },
+/** What the map's colours mean here: Everyday reach's three, in this view's words, and in fewer for a phone. */
+export const CLOCK_KEY: readonly { label: string; brief: string; colour: string }[] = [
+  { label: 'An open one within reach', brief: 'An open one', colour: REACH_CLASS.allMet },
+  { label: 'One within reach, none known to be open', brief: 'None known to be open', colour: REACH_CLASS.oneMissing },
+  { label: 'None within reach at any hour', brief: 'None at any hour', colour: REACH_CLASS.twoPlusMissing },
 ];

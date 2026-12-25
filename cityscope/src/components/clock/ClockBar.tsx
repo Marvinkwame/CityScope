@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -7,12 +7,8 @@ import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import CloseIcon from '@mui/icons-material/Close';
 import HexagonOutlinedIcon from '@mui/icons-material/HexagonOutlined';
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
-import StopIcon from '@mui/icons-material/Stop';
 import { alpha } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 import { useRetryFailedCities } from '../../hooks/useCities';
@@ -22,7 +18,7 @@ import { useLongWait } from '../../hooks/useLongWait';
 import { usePlay } from '../../hooks/usePlay';
 import { blockAt, blockHours } from '../../lib/clock/block';
 import { atMostLine, dayName, slotWords, tooFewLine } from '../../lib/clock/copy';
-import { DAY_SLOTS, SLOTS, dayAhead, slotNow, turnDay } from '../../lib/clock/model';
+import { DAY_SLOTS, PLAY_STEP_MS, SLOTS, dayAhead, slotNow } from '../../lib/clock/model';
 import type { EnoughHours } from '../../lib/clock/model';
 import { weekShares } from '../../lib/clock/week';
 import type { WeekShares } from '../../lib/clock/week';
@@ -33,16 +29,17 @@ import { columnsFor } from '../../lib/reach/summary';
 import { WAKING_WORDS } from '../../lib/serverStatus';
 import { clearBlockViews } from '../../lib/viewExclusivity';
 import { useClockStore } from '../../store/clockStore';
+import { useCompareStore } from '../../store/compareStore';
 import { useReachStore } from '../../store/reachStore';
 import { useUIStore } from '../../store/uiStore';
 import { INK_1, MONO, QUIET_TEXT, ROLE } from '../../theme';
 import { SIDEBAR_HANDLE_WIDTH, SIDEBAR_WIDTH } from '../Sidebar';
 import { formatCount } from '../results/format';
 import BlockRows from './BlockRows';
+import { DayLabels, HourLabels } from './ChartLabels';
+import { PlayDayButton, TurnDayButton } from './ClockButtons';
 import { ShareAreas, WeekChart } from './WeekChart';
-
-/** Playing a day: an hour each step. */
-const PLAY_STEP_MS = 600;
+import { BUTTON_SX } from './buttonStyles';
 
 /** Under 560 px of bar a whole week is too small to drag, so it shows a day at a time. */
 const NARROW = { sidebar: '(max-width: 900px)', noSidebar: '(max-width: 604px)' } as const;
@@ -65,22 +62,6 @@ const PANEL_SX = {
   borderRadius: '12px',
   boxShadow: '0 8px 32px rgba(0,0,0,0.55)',
 } as const;
-
-const BUTTON_SX = {
-  color: ROLE.you,
-  borderColor: alpha(ROLE.you, 0.35),
-  textTransform: 'none',
-  fontSize: '0.75rem',
-  whiteSpace: 'nowrap',
-  minWidth: 0,
-  minHeight: 30,
-  px: 1.25,
-  py: 0.25,
-  '&:hover': { borderColor: alpha(ROLE.you, 0.7), background: alpha(ROLE.you, 0.08) },
-  '& .MuiButton-startIcon': { mr: 0.25, ml: -0.5 },
-} as const;
-
-const ARROW_SX = { ...BUTTON_SX, px: 0.5 } as const;
 
 function CloseButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
@@ -176,36 +157,6 @@ function DayButtons({ shares, slot, onPick }: { shares: WeekShares; slot: number
   );
 }
 
-const LABEL_SX = { color: 'rgba(255,255,255,0.62)' } as const;
-
-function DayLabels({ slot }: { slot: number }) {
-  return (
-    <Box aria-hidden sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', mt: 0.75, textAlign: 'center' }}>
-      {DAYS.map((day) => (
-        <Typography
-          key={day}
-          component="span"
-          sx={{ ...LABEL_SX, fontWeight: 500, fontSize: '0.72rem', ...(day === Math.floor(slot / DAY_SLOTS) && { color: ROLE.you }) }}
-        >
-          {dayName(day, 'short')}
-        </Typography>
-      ))}
-    </Box>
-  );
-}
-
-function HourLabels() {
-  return (
-    <Box aria-hidden sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}>
-      {['0:00', '6:00', '12:00', '18:00', '24:00'].map((time) => (
-        <Typography key={time} component="span" sx={{ ...LABEL_SX, fontFamily: MONO, fontSize: '0.6rem' }}>
-          {time}
-        </Typography>
-      ))}
-    </Box>
-  );
-}
-
 function useLayout(blockSelected: boolean): { layout: Layout; short: boolean } {
   const sidebarOpen = useUIStore((s) => s.sidebarOpen);
   const narrow = useMediaQuery(sidebarOpen ? NARROW.sidebar : NARROW.noSidebar);
@@ -236,6 +187,15 @@ function ReadyBar({ hours, payload, minutes }: ReadyProps) {
   }, [slot, setSlot, hours]);
 
   const { playing, toggle, stop } = usePlay(dayAhead(slot ?? 0), setSlot, PLAY_STEP_MS);
+
+  // The comparison covers the map, which would go on recolouring underneath and slow it down.
+  useEffect(
+    () =>
+      useCompareStore.subscribe(({ open }) => {
+        if (open) stop();
+      }),
+    [stop],
+  );
 
   const k = payload.meta.metresPerMinute;
   const shares = useMemo(() => weekShares(hours, columnsFor(payload.features), minutes, k), [hours, payload, minutes, k]);
@@ -311,16 +271,7 @@ function ReadyBar({ hours, payload, minutes }: ReadyProps) {
       <Button size="small" variant="outlined" onClick={() => pick(slotNow(hours.timeZone))} sx={BUTTON_SX}>
         Now
       </Button>
-      <Button
-        size="small"
-        variant="outlined"
-        startIcon={playing ? <StopIcon /> : <PlayArrowIcon />}
-        onClick={toggle}
-        aria-label={playing ? 'Stop' : 'Next 24 hours'}
-        sx={{ ...BUTTON_SX, minWidth: wide ? 132 : 72 }}
-      >
-        {playing ? 'Stop' : wide ? 'Next 24 hours' : '24 h'}
-      </Button>
+      <PlayDayButton playing={playing} onToggle={toggle} brief={!wide} />
     </>
   );
 
@@ -360,17 +311,9 @@ function ReadyBar({ hours, payload, minutes }: ReadyProps) {
 
         {!wide && (
           <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75, mt: short ? 0.5 : 1 }}>
-            {layout === 'compact' && (
-              <Button size="small" variant="outlined" onClick={() => pick(turnDay(slot, -1))} aria-label="Previous day" sx={ARROW_SX}>
-                <ChevronLeftIcon sx={{ fontSize: 18 }} />
-              </Button>
-            )}
+            {layout === 'compact' && <TurnDayButton slot={slot} by={-1} onPick={pick} />}
             {time}
-            {layout === 'compact' && (
-              <Button size="small" variant="outlined" onClick={() => pick(turnDay(slot, 1))} aria-label="Next day" sx={ARROW_SX}>
-                <ChevronRightIcon sx={{ fontSize: 18 }} />
-              </Button>
-            )}
+            {layout === 'compact' && <TurnDayButton slot={slot} by={1} onPick={pick} />}
             <Box sx={{ flex: 1 }} />
             {actions}
             {layout === 'days' && phone && (

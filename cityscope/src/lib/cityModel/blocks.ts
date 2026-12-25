@@ -100,3 +100,11 @@ export function toModelCity({ meta, features }: ReachPayload): ModelCity {
   ]);
   return { id: meta.city, count, x, z, height, outline: woundOneWay(outline), radius };
 }
+
+/** The class of a block whose city can't answer, after the three that say how many needs are missing. */
+const NO_ANSWER = 3;
+
+/** Classes for a whole city that can't answer, or hasn't yet. */
+export function noAnswer(count: number): Uint8Array {
+  return new Uint8Array(count).fill(NO_ANSWER);
+}

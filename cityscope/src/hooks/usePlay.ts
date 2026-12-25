@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** Steps through the stops once, a second each unless told otherwise, from the first to the last. */
 export function usePlay<T>(
@@ -11,10 +11,10 @@ export function usePlay<T>(
 
   useEffect(() => () => clearInterval(timer.current), []);
 
-  const stop = () => {
+  const stop = useCallback(() => {
     clearInterval(timer.current);
     setPlaying(false);
-  };
+  }, []);
 
   const toggle = () => {
     if (playing) {

@@ -34,6 +34,8 @@ export interface ShareCompare {
   b: string;
   t: ReachMinutes;
   n: NeedId[];
+  /** The half hour of the week, when it asks about open supermarkets. */
+  s?: number;
 }
 
 export interface ShareState {
@@ -180,10 +182,11 @@ function parseClock(v: unknown): ShareClock | undefined {
 /** Validates the comparison. Whether its cities exist is for the city list to say, in applyShareState. */
 function parseCompare(v: unknown): ShareCompare | undefined {
   if (typeof v !== 'object' || v === null) return undefined;
-  const { a, b, ...rest } = v as Record<string, unknown>;
+  const { a, b, s, ...rest } = v as Record<string, unknown>;
   if (typeof a !== 'string' || typeof b !== 'string' || a === b) return undefined;
   const question = parseQuestion(rest);
-  return question && { a, b, ...question };
+  // Without a half hour it asks about Everyday needs, as links did before there was another question.
+  return question && { a, b, ...question, ...(isSlot(s) ? { s } : {}) };
 }
 
 /**
@@ -238,4 +241,9 @@ export function decodeState(raw: string): ShareState | null {
   } catch {
     return null;
   }
+}
+
+/** The state in a page address's hash, or null when it holds none. */
+export function stateInHash(hash: string): ShareState | null {
+  return hash.startsWith(SHARE_HASH_PREFIX) ? decodeState(hash.slice(SHARE_HASH_PREFIX.length)) : null;
 }

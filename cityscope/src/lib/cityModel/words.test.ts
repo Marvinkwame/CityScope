@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NEED_IDS, REACH_MINUTES } from '../reach/model';
 import type { NeedId } from '../reach/model';
-import { commonStops, coverageWords, hardestLine, partnerFor, reachSentence } from './words';
+import { clockPartnerFor, commonStops, coverageWords, hardestLine, partnerFor, reachSentence } from './words';
 
 /** London's shares within 10 minutes. */
 const LONDON: Record<NeedId, number> = { sm: 0.66, ph: 0.74, dr: 0.71, sc: 0.91, pk: 0.91, st: 0.54 };
@@ -57,5 +57,13 @@ describe('partnerFor', () => {
     expect(partnerFor('berlin')).toBe('london');
     expect(partnerFor('paris')).toBe('london');
     expect(partnerFor('london')).toBe('paris');
+  });
+});
+
+describe('clockPartnerFor', () => {
+  it('is Munich, or Paris beside Munich', () => {
+    expect(clockPartnerFor('paris')).toBe('munich');
+    expect(clockPartnerFor('london')).toBe('munich');
+    expect(clockPartnerFor('munich')).toBe('paris');
   });
 });

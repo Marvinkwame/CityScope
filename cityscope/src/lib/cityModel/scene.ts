@@ -64,7 +64,10 @@ const COLUMN_WIDTH = 0.94;
 /** Where a matrix holds its upward scale. */
 const SCALE_Y = 5;
 
-const CLASS_COLOURS = [REACH_CLASS.allMet, REACH_CLASS.oneMissing, REACH_CLASS.twoPlusMissing].map((c) => new Color(c));
+/** By class. The last is `noAnswer`'s: the grey of a building nobody lives in, which claims nothing either. */
+const CLASS_COLOURS = [REACH_CLASS.allMet, REACH_CLASS.oneMissing, REACH_CLASS.twoPlusMissing, SURFACE.uncounted].map(
+  (c) => new Color(c),
+);
 
 interface Half {
   scene: Scene;

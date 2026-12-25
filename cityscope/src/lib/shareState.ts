@@ -5,18 +5,30 @@ import { useMapStore } from '../store/mapStore';
 import { useIsochroneStore } from '../store/isochroneStore';
 import { useRouteStore } from '../store/routeStore';
 import { useClockStore } from '../store/clockStore';
-import { useCompareStore } from '../store/compareStore';
+import { comparisonOf, useCompareStore, type Comparison } from '../store/compareStore';
 import { useDrawStore } from '../store/drawStore';
 import { useFeatureStore } from '../store/featureStore';
 import { useHeatmapStore } from '../store/heatmapStore';
 import { useGeoSearchStore } from '../store/geoSearchStore';
 import { useReachStore } from '../store/reachStore';
 import { clearBlockViews } from './viewExclusivity';
-import { effectiveClock, effectiveReach, type ShareState } from './shareCodec';
+import { effectiveClock, effectiveReach, stateInHash, type ShareCompare, type ShareState } from './shareCodec';
 
 // Module-level flag so MapView can suppress its city-change reset/flyTo while we hydrate.
 let hydrating = false;
 export const isHydrating = (): boolean => hydrating;
+
+function shareCompare({ a, b, minutes, needs, slot }: Comparison): ShareCompare {
+  return { a, b, t: minutes, n: needs, ...(slot === undefined ? {} : { s: slot }) };
+}
+
+const comparisonFrom = ({ a, b, t, n, s }: ShareCompare): Comparison => ({ a, b, minutes: t, needs: n, slot: s });
+
+/** The comparison in the page's address, if there is one. */
+export function comparisonInLink(): Comparison | null {
+  const compared = stateInHash(window.location.hash)?.compare;
+  return compared ? comparisonFrom(compared) : null;
+}
 
 export function collectShareState(map: MapboxMap): ShareState {
   const c = map.getCenter();
@@ -46,7 +58,7 @@ export function collectShareState(map: MapboxMap): ShareState {
     ...(tool ? { tool } : {}),
     ...(reach.enabled ? { reach: { t: reach.minutes, n: reach.needs, ...block } } : {}),
     ...(clock.enabled && clock.slot !== null ? { clock: { s: clock.slot, t: reach.minutes, ...block } } : {}),
-    ...(compare.open ? { compare: { a: compare.a, b: compare.b, t: compare.minutes, n: compare.needs } } : {}),
+    ...(compare.open ? { compare: shareCompare(comparisonOf(compare)) } : {}),
   };
 }
 
@@ -111,7 +123,7 @@ export function applyShareState(state: ShareState, map: MapboxMap, cities: City[
   const comparison = useCompareStore.getState();
   const compared = state.compare;
   if (compared && [compared.a, compared.b].every((id) => cities.some((c) => c.id === id))) {
-    comparison.openWith({ a: compared.a, b: compared.b, minutes: compared.t, needs: compared.n });
+    comparison.openWith(comparisonFrom(compared));
   } else {
     comparison.close();
   }

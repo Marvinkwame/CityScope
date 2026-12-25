@@ -66,6 +66,9 @@ export function turnDay(slot: number, by: 1 | -1): number {
   return (slot + by * DAY_SLOTS + SLOTS) % SLOTS;
 }
 
+/** How long each hour shows while a day plays. */
+export const PLAY_STEP_MS = 600;
+
 /** The slot itself and the 24 hours after it, over the end of the week if need be. */
 export function dayAhead(slot: number): number[] {
   return Array.from({ length: 25 }, (_, hour) => (slot + hour * 2) % SLOTS);

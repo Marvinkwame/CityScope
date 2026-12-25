@@ -194,6 +194,14 @@ describe('a comparison in the link', () => {
     expect(useCityStore.getState().selectedCity).toEqual(TOKYO);
   });
 
+  it('opens on open supermarkets when it carries a half hour', () => {
+    open({ ...link, compare: { ...COMPARE, n: ['sm', 'ph'], s: 100 } });
+    expect(useCompareStore.getState()).toMatchObject({ open: true, question: 'clock', slot: 100, minutes: 10 });
+
+    open(link);
+    expect(useCompareStore.getState().question).toBe('needs');
+  });
+
   it('opens nothing when a city is unknown', () => {
     open({ ...link, compare: { ...COMPARE, n: ['sm'], b: 'atlantis' } });
 
@@ -214,5 +222,13 @@ describe('a comparison in the link', () => {
 
     useCompareStore.getState().close();
     expect(collectShareState(mapAt(LINK.view))).not.toHaveProperty('compare');
+  });
+
+  it('is collected with its half hour while it asks about open supermarkets', () => {
+    open({ ...link, compare: { ...COMPARE, n: ['sm', 'ph'], s: 100 } });
+    expect(collectShareState(mapAt(LINK.view)).compare).toEqual({ ...COMPARE, s: 100 });
+
+    useCompareStore.getState().ask('needs');
+    expect(collectShareState(mapAt(LINK.view)).compare).toEqual(COMPARE);
   });
 });

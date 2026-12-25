@@ -49,3 +49,8 @@ export function commonStops(
 export function partnerFor(cityId: string): string {
   return cityId === 'london' ? 'paris' : 'london';
 }
+
+/** The same for open supermarkets, which only four cities can answer: Munich, whose week changes most, or Paris beside Munich. */
+export function clockPartnerFor(cityId: string): 'munich' | 'paris' {
+  return cityId === 'munich' ? 'paris' : 'munich';
+}
