@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { CLOCK_KEY, pairWords, slotWords } from '../../lib/clock/copy';
+import { alpha } from '@mui/material/styles';
+import { CLOCK_KEY, pairWords, slotWords, weekTitle } from '../../lib/clock/copy';
 import { DAY_SLOTS, SLOTS } from '../../lib/clock/model';
 import type { ReachMinutes } from '../../lib/reach/model';
 import { INK_1, MONO, ROLE, SURFACE } from '../../theme';
@@ -15,6 +16,38 @@ import type { ClockAnswerData } from './useClockAnswer';
 
 /** Between the two cities' charts. */
 const ROW_GAP = 6;
+
+/** What the charts show, and what their two shades mean. */
+function ChartTitle({ words, compact }: { words: string; compact: boolean }) {
+  // The shades of `ShareAreas`.
+  const shades = [
+    { label: 'at least', opacity: 0.8 },
+    { label: 'at most', opacity: 0.22 },
+  ];
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        columnGap: 2,
+        fontSize: compact ? '0.74rem' : '0.78rem',
+        lineHeight: 1.4,
+        color: 'rgba(255,255,255,0.86)',
+      }}
+    >
+      <span>{words}</span>
+      <Box component="span" sx={{ display: 'flex', columnGap: 1.5, color: 'rgba(255,255,255,0.72)' }}>
+        {shades.map(({ label, opacity }) => (
+          <Box component="span" key={label} sx={{ display: 'flex', alignItems: 'center', gap: 0.6, whiteSpace: 'nowrap' }}>
+            <Box component="span" sx={{ width: 10, height: 10, borderRadius: '2px', background: alpha(ROLE.answer, opacity) }} />
+            <span>{label}</span>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  );
+}
 
 interface ClockControlsProps {
   cities: readonly { name: string; clock: ClockAnswerData }[];
@@ -53,6 +86,7 @@ function ClockControls({
   const day = Math.floor(slot / DAY_SLOTS);
   const [from, to] = phone ? [day * DAY_SLOTS, (day + 1) * DAY_SLOTS] : [0, SLOTS];
   const height = short ? 17 : phone ? 26 : 34;
+  const compact = phone || short;
   const said = cities.map(({ name, clock: { availability, shares } }) => ({
     name,
     loading: availability === 'loading',
@@ -65,9 +99,10 @@ function ClockControls({
         ...CLOCK_KEY.map(({ label, brief, colour }) => ({ label: phone ? brief : label, colour })),
         ...(grey ? [{ label: 'No answer', colour: SURFACE.uncounted }] : []),
       ]}
-      brief={phone || short}
+      brief={compact}
     />
   );
+  const title = <ChartTitle words={weekTitle(minutes, compact)} compact={compact} />;
 
   return (
     <Box
@@ -102,11 +137,14 @@ function ClockControls({
         {!phone && (
           <WalkingTime stops={stops} minutes={minutes} onChange={onMinutes} label={(stop) => `Within ${stop} minutes`} />
         )}
-        {!phone && !short && key}
+        {!compact && key}
+        {/* No height for a row of its own. */}
+        {!phone && short && <Box sx={{ ml: 'auto' }}>{title}</Box>}
       </Box>
 
-      {/* The names' column has room for Amsterdam, the longest that can answer. */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: `${phone || short ? 68 : 78}px minmax(0, 1fr)`, mt: 0.5 }}>
+      {/* The names' column has room for Amsterdam, the longest that can answer, and its scale. */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: `${compact ? 98 : 114}px minmax(0, 1fr)`, mt: 0.75 }}>
+        {(phone || !short) && <Box sx={{ gridColumn: phone ? '1 / -1' : 2 }}>{title}</Box>}
         <Box
           aria-hidden
           sx={{
@@ -114,18 +152,36 @@ function ClockControls({
             display: 'grid',
             gridAutoRows: height + 1,
             rowGap: `${ROW_GAP}px`,
-            alignItems: 'end',
           }}
         >
-          {cities.map(({ name }) => (
-            <Typography
-              key={name}
-              component="span"
-              noWrap
-              sx={{ fontSize: phone || short ? '0.7rem' : '0.8rem', lineHeight: 1.2, color: 'rgba(255,255,255,0.86)' }}
-            >
-              {name}
-            </Typography>
+          {cities.map(({ name, clock: { shares } }) => (
+            <Box key={name} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', height, pr: 0.75 }}>
+              <Typography
+                component="span"
+                noWrap
+                sx={{ fontSize: compact ? '0.7rem' : '0.8rem', lineHeight: 1.2, color: 'rgba(255,255,255,0.86)' }}
+              >
+                {name}
+              </Typography>
+              {shares && (
+                <Box
+                  component="span"
+                  sx={{
+                    alignSelf: 'stretch',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    textAlign: 'right',
+                    fontSize: '0.62rem',
+                    lineHeight: 1,
+                    color: 'rgba(255,255,255,0.62)',
+                  }}
+                >
+                  <span>100%</span>
+                  <span>0</span>
+                </Box>
+              )}
+            </Box>
           ))}
         </Box>
         <Box onFocus={() => onChartFocus(true)} onBlur={() => onChartFocus(false)}>
@@ -140,7 +196,19 @@ function ClockControls({
                     sx={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.18)' }}
                   >
                     {availability === 'too-few' && (
-                      <Typography component="span" sx={{ fontSize: '0.7rem', lineHeight: 1.2, color: 'rgba(255,255,255,0.62)' }}>
+                      <Typography
+                        component="span"
+                        sx={{
+                          // Above the time's line, which would strike them out.
+                          position: 'relative',
+                          zIndex: 1,
+                          pr: 1,
+                          background: INK_1,
+                          fontSize: '0.7rem',
+                          lineHeight: 1.2,
+                          color: 'rgba(255,255,255,0.62)',
+                        }}
+                      >
                         Not enough listed hours
                       </Typography>
                     )}
@@ -153,7 +221,7 @@ function ClockControls({
         </Box>
       </Box>
 
-      {(phone || short) && <Box sx={{ mt: 0.75 }}>{key}</Box>}
+      {compact && <Box sx={{ mt: 0.75 }}>{key}</Box>}
       {credits && <Box sx={{ mt: 0.75 }}>{credits}</Box>}
     </Box>
   );

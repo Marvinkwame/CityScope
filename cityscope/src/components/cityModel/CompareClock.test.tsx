@@ -2,7 +2,7 @@ import CssBaseline from '@mui/material/CssBaseline';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SHAPES_BRIEF, shapesLine } from '../../lib/cityModel/words';
-import { atMostLine } from '../../lib/clock/copy';
+import { atMostLine, weekTitle } from '../../lib/clock/copy';
 import { weekShares } from '../../lib/clock/week';
 import { percent } from '../../lib/reach/copy';
 import { NEED_IDS, REACH_MINUTES } from '../../lib/reach/model';
@@ -21,7 +21,7 @@ import { hoursFile, tooFewHours } from '../../test/hoursFixture';
 import { PHONE, SIDEWAYS_PHONE, setMediaMatcher } from '../../test/media';
 import { FIXTURE_K, reachPayload } from '../../test/reachFixture';
 import { renderWithProviders } from '../../test/render';
-import { INK } from '../../theme';
+import { INK, INK_1 } from '../../theme';
 import CompareView from './CompareView';
 
 const TUE_14 = 76;
@@ -550,6 +550,46 @@ it.each([
   expect(screen.queryAllByText(SHAPES_BRIEF)).toHaveLength(media ? 1 : 0);
 });
 
+it.each([
+  ['a desktop', null],
+  ['a phone', PHONE],
+  ['a phone on its side', SIDEWAYS_PHONE],
+])('says what the week chart shows and how to read it on %s', async (_where, media) => {
+  if (media) setMediaMatcher(media);
+  stubCities();
+  await openAndWait();
+
+  const title = screen.getByText(weekTitle(15, media !== null));
+  expect(title.parentElement).toHaveTextContent(/at least\s*at most$/);
+  // Each city's own, hidden from screen readers, which hear the figures from the slider.
+  for (const end of ['100%', '0']) {
+    const marks = screen.getAllByText(end);
+    expect(marks).toHaveLength(2);
+    for (const mark of marks) expect(mark.closest('[aria-hidden="true"]')).toBeInTheDocument();
+  }
+});
+
+it("the week chart's title follows the walking time", async () => {
+  stubCities();
+  await openAndWait();
+  act(() => compare().setMinutes(20));
+  expect(screen.getByText(weekTitle(20, false))).toBeInTheDocument();
+});
+
+it("gives a city that can't answer no scale, and keeps its words clear of the time's line", async () => {
+  stubCities();
+  await openClock({ b: 'london' });
+  await half('Paris').findByText('75%');
+  await half('London').findByText(/^Only 47%/);
+
+  expect(screen.getAllByText('100%')).toHaveLength(1);
+  expect(screen.getAllByText('0')).toHaveLength(1);
+  const words = getComputedStyle(screen.getByText('Not enough listed hours'));
+  expect(parseColour(words.backgroundColor)).toEqual(parseColour(INK_1));
+  expect(words.position).toBe('relative');
+  expect(Number(words.zIndex)).toBeGreaterThan(0);
+});
+
 it("explains the grey of a city that can't answer, only while there is one", async () => {
   const london = heldAnswer();
   stubCities({ '/api/cities/london/hours': () => london.answer });
@@ -586,7 +626,13 @@ it('can be read everywhere', async () => {
     'Sunday 14:00',
     'Within 15 minutes',
     'Not enough listed hours',
+    weekTitle(15, false),
+    'at least',
+    'at most',
+    '100%',
+    shapesLine('clock'),
     'An open one within reach',
+    'No answer',
     'Tue',
   ]);
 });

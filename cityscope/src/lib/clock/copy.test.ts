@@ -15,6 +15,7 @@ import {
   sliderWords,
   slotWords,
   tooFewLine,
+  weekTitle,
 } from './copy';
 
 describe('slotWords', () => {
@@ -181,5 +182,12 @@ describe('CLOCK_KEY', () => {
       { label: 'One within reach, none known to be open', brief: 'None known to be open', colour: REACH_CLASS.oneMissing },
       { label: 'None within reach at any hour', brief: 'None at any hour', colour: REACH_CLASS.twoPlusMissing },
     ]);
+  });
+});
+
+describe('weekTitle', () => {
+  it('says what the week chart shows, in fewer words on a phone', () => {
+    expect(weekTitle(15, false)).toBe('Share of residents with an open supermarket within 15 minutes, through the week');
+    expect(weekTitle(15, true)).toBe('Residents with an open one');
   });
 });

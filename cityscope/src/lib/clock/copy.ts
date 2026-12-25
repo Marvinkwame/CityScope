@@ -153,6 +153,12 @@ export function openShareLine(share: number): string {
   return `Of the supermarkets that list their hours, ${percent(share)} are open at this time.`;
 }
 
+/** The title of two cities' week charts, whose own sentence says the rest on a phone. */
+export function weekTitle(minutes: number, brief: boolean): string {
+  if (brief) return 'Residents with an open one';
+  return `Share of residents with an open supermarket within ${minutes} minutes, through the week`;
+}
+
 /** What the map's colours mean here: Everyday reach's three, in this view's words, and in fewer for a phone. */
 export const CLOCK_KEY: readonly { label: string; brief: string; colour: string }[] = [
   { label: 'An open one within reach', brief: 'An open one', colour: REACH_CLASS.allMet },
