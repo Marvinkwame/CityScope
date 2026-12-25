@@ -11,6 +11,7 @@ import type { Theme } from '@mui/material/styles';
 import { useCities } from '../../hooks/useCities';
 import { useCityReach } from '../../hooks/useCityReach';
 import { usePlay } from '../../hooks/usePlay';
+import { canAnswerByClock } from '../../lib/cityModel/pairs';
 import {
   clockPartnerFor,
   commonStops,
@@ -128,7 +129,11 @@ function CompareView() {
   const nameA = onMapA?.name ?? payloadA?.meta.cityName ?? a;
   const nameB = onMapB?.name ?? payloadB?.meta.cityName ?? b;
   const choicesBeside = (other: string, shown: { id: string; name: string }) =>
-    cities?.filter((city) => city.id !== other) ?? [shown];
+    (cities?.filter((city) => city.id !== other) ?? [shown]).map(({ id, name }) => ({
+      id,
+      name,
+      remark: byClock && !canAnswerByClock(id) ? 'too few hours listed' : undefined,
+    }));
   const nameOf = (id: string) => cities?.find((city) => city.id === id)?.name ?? id;
   const swaps = [
     { from: replaced.a, to: nameA },

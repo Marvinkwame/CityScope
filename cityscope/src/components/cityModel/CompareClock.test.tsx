@@ -338,6 +338,28 @@ it.each([
   expect(screen.queryByText(LONDON_REPLACED)).not.toBeInTheDocument();
 });
 
+it('marks the cities with too few hours in the list, and still offers them', async () => {
+  stubCities();
+  const { user } = await openAndWait();
+  const picker = () => screen.getByRole('combobox', { name: 'Second city' });
+
+  await user.click(picker());
+  expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+    'Berlin',
+    'London too few hours listed',
+    'Munich',
+    'New York too few hours listed',
+  ]);
+  await user.click(screen.getByRole('option', { name: 'London too few hours listed' }));
+
+  expect(await half('London').findByText(/^Only 47%/)).toBeInTheDocument();
+  expect(picker()).toHaveTextContent(/^London$/);
+
+  await user.click(button('Everyday needs'));
+  await user.click(picker());
+  expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Berlin', 'London', 'Munich', 'New York']);
+});
+
 it('tells the truth when a listed city has too few hours after all', async () => {
   stubCities({ '/api/cities/munich/hours': answer(tooFew('munich', 0.6)) });
   const { user } = await openClock({ slot: undefined });

@@ -30,7 +30,8 @@ export type WordsLayout = 'corner' | 'strip' | 'column';
 interface CityHalfProps {
   pickerLabel: string;
   city: { id: string; name: string };
-  choices: ReadonlyArray<{ id: string; name: string }>;
+  /** `remark` is what to know of a city before choosing it. */
+  choices: ReadonlyArray<{ id: string; name: string; remark?: string }>;
   onChoose: (id: string) => void;
   /** Missing while there is no answer to show there, or the map doesn't know the city. */
   onShowOnMap: (() => void) | undefined;
@@ -84,6 +85,8 @@ function CityHalf({
           variant="standard"
           value={city.id}
           onChange={(event) => onChoose(event.target.value)}
+          // Without its remark, which its half says in full.
+          renderValue={() => city.name}
           inputProps={{ 'aria-label': pickerLabel }}
           sx={{
             fontFamily: DISPLAY,
@@ -93,9 +96,17 @@ function CityHalf({
             '& .MuiSelect-icon': { color: ROLE.you },
           }}
         >
-          {choices.map(({ id, name }) => (
+          {choices.map(({ id, name, remark }) => (
             <MenuItem key={id} value={id}>
               {name}
+              {remark && (
+                <>
+                  {' '}
+                  <Typography component="span" sx={{ ml: 1.5, fontSize: '0.74rem', color: 'rgba(255,255,255,0.62)' }}>
+                    {remark}
+                  </Typography>
+                </>
+              )}
             </MenuItem>
           ))}
         </Select>
