@@ -7,25 +7,12 @@ import {
   coverageWords,
   hardestLine,
   partnerFor,
-  reachSentence,
   replacedLine,
   replacedNote,
 } from './words';
 
 /** London's shares within 10 minutes. */
 const LONDON: Record<NeedId, number> = { sm: 0.66, ph: 0.74, dr: 0.71, sc: 0.91, pk: 0.91, st: 0.54 };
-
-describe('reachSentence', () => {
-  it.each<[readonly NeedId[], number, string]>([
-    [NEED_IDS, 10, 'can walk to all six within 10 minutes'],
-    [['sm', 'ph', 'dr', 'sc'], 15, 'can walk to all four within 15 minutes'],
-    [['sm', 'pk', 'st'], 5, 'can walk to all three within 5 minutes'],
-    [['sm', 'pk'], 5, 'can walk to both within 5 minutes'],
-    [['sm'], 5, 'can walk to a supermarket within 5 minutes'],
-  ])('finishes the figure for %j in %i minutes', (needs, minutes, sentence) => {
-    expect(reachSentence(needs, minutes)).toBe(sentence);
-  });
-});
 
 describe('coverageWords', () => {
   it('says what is covered and how many people that is', () => {

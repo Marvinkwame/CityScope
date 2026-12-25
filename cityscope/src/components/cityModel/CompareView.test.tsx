@@ -10,6 +10,7 @@ import { useReachStore } from '../../store/reachStore';
 import { useUIStore } from '../../store/uiStore';
 import { expectReadable, parseColour } from '../../test/contrast';
 import { heldAnswer, stubApi } from '../../test/fetchStub';
+import { headline } from '../../test/headline';
 import { PHONE, setMediaMatcher } from '../../test/media';
 import { reachPayload } from '../../test/reachFixture';
 import { renderWithProviders } from '../../test/render';
@@ -65,8 +66,8 @@ const half = (name: string) => within(screen.getByRole('region', { name }));
 
 async function openAndWait(comparison: Partial<Comparison> = {}) {
   const view = await openNamed(comparison);
-  await half('Paris').findByText(/^can walk to/);
-  await half('London').findByText(/^can walk to/);
+  await half('Paris').findByText('of residents');
+  await half('London').findByText('of residents');
   return view;
 }
 
@@ -88,10 +89,12 @@ it('shows both cities at the same time and needs', async () => {
     ['London', '25%', 'All 33 boroughs, 400,000 residents'],
   ]) {
     expect(half(name).getByText(share)).toBeInTheDocument();
-    expect(half(name).getByText('can walk to all six within 15 minutes')).toBeInTheDocument();
     expect(half(name).getByText(coverage)).toBeInTheDocument();
     expect(half(name).getByText(`Hardest to reach: supermarkets, ${share}`)).toBeInTheDocument();
   }
+  expect(headline()).toBe(
+    '75% of people in Paris and 25% in London can walk to all six everyday needs within 15 minutes.',
+  );
 });
 
 it('changing the time changes both cities, and leaves the map alone', async () => {
@@ -113,7 +116,7 @@ it('changing the needs changes both cities', async () => {
   await user.click(screen.getByRole('button', { name: 'Supermarket' }));
 
   expect(half('London').getByText('100%')).toBeInTheDocument();
-  expect(half('Paris').getByText('can walk to all five within 15 minutes')).toBeInTheDocument();
+  expect(headline()).toMatch(/can walk to all five chosen needs within 15 minutes\.$/);
 });
 
 it('offers only the times both cities have', async () => {
@@ -123,7 +126,7 @@ it('offers only the times both cities have', async () => {
   const slider = screen.getByRole('slider', { name: 'Time limit' });
   expect(slider).toHaveAttribute('min', '10');
   expect(slider).toHaveAttribute('max', '15');
-  expect(half('Paris').getByText('can walk to all six within 15 minutes')).toBeInTheDocument();
+  expect(headline()).toMatch(/within 15 minutes\.$/);
 });
 
 it('has no play button when there is only one time to show', async () => {
@@ -137,8 +140,7 @@ it('plays through the times, and moving the slider stops it', async () => {
   stubCities();
   await openAndWait();
   vi.useFakeTimers();
-  const shows = (minutes: number) =>
-    expect(half('Paris').getByText(`can walk to all six within ${minutes} minutes`)).toBeInTheDocument();
+  const shows = (minutes: number) => expect(headline()).toMatch(new RegExp(` within ${minutes} minutes\\.$`));
 
   fireEvent.click(screen.getByRole('button', { name: 'Play' }));
   shows(5);
@@ -173,6 +175,7 @@ it('shows the first city to arrive while the other loads', async () => {
 
   expect(await half('Paris').findByText('75%')).toBeInTheDocument();
   expect(half('London').getByText('Loading London…')).toBeInTheDocument();
+  expect(headline()).toMatch(/^75% of people in Paris can walk to/);
 
   london.release({ status: 200, body: reachPayload({ city: LONDON, people: [100_000, 300_000] }) });
   expect(await half('London').findByText('25%')).toBeInTheDocument();
@@ -280,7 +283,7 @@ it('can be read everywhere, with one need chosen', async () => {
   expectReadable(screen.getByRole('dialog'), parseColour(INK), [
     'Compare two cities',
     'All 33 boroughs, 400,000 residents',
-    'can walk to a supermarket within 15 minutes',
+    'of residents',
     'At least one need stays chosen',
     'Not a ranking: each city covers a different area',
     'Pharmacy',

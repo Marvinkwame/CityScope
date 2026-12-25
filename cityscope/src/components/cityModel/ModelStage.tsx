@@ -18,7 +18,7 @@ import type { WordsLayout } from './CityHalf';
 type Pair<T> = readonly [T, T];
 
 /** Room for the words and a model worth looking at. A screen without it scrolls. */
-const LEAST_HEIGHT: Readonly<Record<WordsLayout, number>> = { corner: 320, strip: 340, column: 220 };
+const LEAST_HEIGHT: Readonly<Record<WordsLayout, number>> = { corner: 320, strip: 340, column: 180 };
 
 const TURN_STEP = 0.1;
 const ZOOM_STEP = 1.2;

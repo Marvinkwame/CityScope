@@ -11,6 +11,7 @@ import type { Theme } from '@mui/material/styles';
 import { useCities } from '../../hooks/useCities';
 import { useCityReach } from '../../hooks/useCityReach';
 import { usePlay } from '../../hooks/usePlay';
+import { clockHeadline, needsHeadline } from '../../lib/cityModel/headline';
 import { canAnswerByClock } from '../../lib/cityModel/pairs';
 import {
   clockPartnerFor,
@@ -38,6 +39,7 @@ import type { WordsLayout } from './CityHalf';
 import ClockAnswer from './ClockAnswer';
 import ClockControls from './ClockControls';
 import CompareControls from './CompareControls';
+import Headline from './Headline';
 import ModelStage from './ModelStage';
 import NeedsAnswer from './NeedsAnswer';
 import QuestionSwitch from './QuestionSwitch';
@@ -187,7 +189,6 @@ function CompareView() {
             clock={clock}
             reach={reach}
             slot={slot}
-            minutes={minutes}
             layout={layout}
             instead={instead ? { name: instead.name, onShow: () => setCity(which, instead.id) } : null}
           />
@@ -197,14 +198,36 @@ function CompareView() {
             name={city.name}
             reach={reach}
             summary={summary}
-            needs={needs}
-            minutes={minutes}
             compact={layout !== 'corner'}
           />
         )}
       </CityHalf>
     );
   };
+
+  const parts = byClock
+    ? clockHeadline({
+        slot,
+        // On its side, a phone has room for one line, and the menu below says this.
+        minutes: layout === 'column' ? null : minutes,
+        cities: [
+          { name: nameA, clock: clockA },
+          { name: nameB, clock: clockB },
+        ].map(({ name, clock: { shares, availability } }) => ({
+          name,
+          share: shares && shares.low[slot],
+          tooFew: availability === 'too-few',
+        })),
+        brief: layout !== 'corner',
+      })
+    : needsHeadline({
+        needs,
+        minutes,
+        cities: [
+          { name: nameA, share: answerA?.summary.share ?? null },
+          { name: nameB, share: answerB?.summary.share ?? null },
+        ],
+      });
 
   const hoursAsOf = (clockA.hours ?? clockB.hours)?.hoursAsOf ?? null;
   const credits = <Credits hours={byClock ? hoursCredit(hoursAsOf) : null} />;
@@ -248,30 +271,16 @@ function CompareView() {
         </IconButton>
       </Box>
 
-      {byClock && phone && (
-        <Box
-          sx={{
-            flex: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            px: 2,
-            py: 0.75,
-            borderBottom: '1px solid rgba(255,255,255,0.06)',
-          }}
-        >
-          <Typography sx={{ fontSize: '0.8rem', lineHeight: 1.35, color: 'rgba(255,255,255,0.9)' }}>
-            Who can walk to an open supermarket within
-          </Typography>
-          <WalkingTime stops={stops} minutes={minutes} onChange={setMinutes} label={(stop) => `${stop} min`} />
-        </Box>
-      )}
-
-      {layout !== 'corner' && swaps.length > 0 && (
-        <Typography sx={{ flex: 'none', px: 2, py: 0.75, fontSize: '0.8rem', lineHeight: 1.45, color: 'rgba(255,255,255,0.86)' }}>
-          {replacedLine(swaps)}
-        </Typography>
-      )}
+      <Headline
+        parts={parts}
+        under={layout === 'corner' ? null : replacedLine(swaps)}
+        compact={layout !== 'corner'}
+        minutesMenu={
+          byClock && phone ? (
+            <WalkingTime stops={stops} minutes={minutes} onChange={setMinutes} label={(stop) => `${stop} minutes`} inline />
+          ) : undefined
+        }
+      />
 
       <ModelStage
         names={[nameA, nameB]}

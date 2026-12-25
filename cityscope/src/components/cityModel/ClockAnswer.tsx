@@ -4,7 +4,6 @@ import Typography from '@mui/material/Typography';
 import type { useCityReach } from '../../hooks/useCityReach';
 import { atMostLine, tooFewLine } from '../../lib/clock/copy';
 import { percent } from '../../lib/reach/copy';
-import type { ReachMinutes } from '../../lib/reach/model';
 import { MONO, ROLE } from '../../theme';
 import { ACTION_SX } from '../reach/panelStyles';
 import type { WordsLayout } from './CityHalf';
@@ -13,7 +12,7 @@ import { NOTE_SX } from './halfStyles';
 import type { ClockAnswerData } from './useClockAnswer';
 
 /** The share known to be able to shop at this time, and how much higher it could be. */
-function Shares({ low, high, minutes, layout }: { low: number; high: number; minutes: ReachMinutes; layout: WordsLayout }) {
+function Shares({ low, high, layout }: { low: number; high: number; layout: WordsLayout }) {
   const compact = layout !== 'corner';
   const line = atMostLine(low, high);
   const textSx = { fontSize: compact ? '0.72rem' : '0.85rem', lineHeight: 1.35, color: 'rgba(255,255,255,0.9)' } as const;
@@ -37,12 +36,8 @@ function Shares({ low, high, minutes, layout }: { low: number; high: number; min
           {percent(low)}
         </Box>
       </Typography>
-      {/* A phone's strip says this once for both cities, above them. */}
-      {layout !== 'strip' && (
-        <Typography sx={{ ...textSx, mt: compact ? 0.25 : 0.75 }}>
-          {`can walk to an open supermarket within ${minutes} minutes`}
-        </Typography>
-      )}
+      {/* A column has no height to spare. The sentence above the models says of whom. */}
+      {layout !== 'column' && <Typography sx={{ ...textSx, mt: compact ? 0.25 : 0.5 }}>of residents</Typography>}
       {/* The line keeps its space when it has nothing to say, so the model doesn't jump. */}
       <Typography sx={{ ...NOTE_SX, fontSize: compact ? '0.72rem' : NOTE_SX.fontSize, minHeight: '1.45em', mt: 0.25 }}>
         {compact ? line && `At most ${percent(high)}` : line}
@@ -57,16 +52,15 @@ interface ClockAnswerProps {
   /** The blocks of a city that can't answer: it is still drawn, in grey. */
   reach: ReturnType<typeof useCityReach>;
   slot: number;
-  minutes: ReachMinutes;
   layout: WordsLayout;
   /** A city that can answer, for when this one can't. */
   instead: { name: string; onShow: () => void } | null;
 }
 
 /** Who can walk to an open supermarket in one city at this time, or why it can't be said. */
-function ClockAnswer({ name, clock, reach, slot, minutes, layout, instead }: ClockAnswerProps) {
+function ClockAnswer({ name, clock, reach, slot, layout, instead }: ClockAnswerProps) {
   const { availability, hours, shares, blocks, retry } = clock;
-  if (shares) return <Shares low={shares.low[slot]} high={shares.high[slot]} minutes={minutes} layout={layout} />;
+  if (shares) return <Shares low={shares.low[slot]} high={shares.high[slot]} layout={layout} />;
   if (availability === 'loading') return <LoadingLine words={blocks ? 'Loading opening hours…' : `Loading ${name}…`} />;
   if (availability === 'error') return <RetryLine words="Couldn't load opening hours" onRetry={retry} />;
 
