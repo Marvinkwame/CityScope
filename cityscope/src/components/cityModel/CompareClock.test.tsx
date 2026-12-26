@@ -187,6 +187,17 @@ it('moves both cities with the keyboard, and says so once', async () => {
   expect(live('Paris')).toHaveAttribute('aria-live', 'polite');
 });
 
+it('names the city whose figure is announced', async () => {
+  stubCities();
+  await openAndWait();
+
+  for (const [name, figure] of [['Paris', '75%'], ['Munich', '25%']]) {
+    const announced = half(name).getByText(figure).closest('[aria-live="polite"]');
+    expect(announced).toHaveAttribute('aria-atomic', 'true');
+    expect(announced).toHaveTextContent(new RegExp(`^${name}: At least ${figure}\\s*of residents`));
+  }
+});
+
 it('keeps room for the longest sentence, which nobody sees or hears', async () => {
   stubCities();
   await openAndWait();
@@ -343,7 +354,7 @@ it("never starts on a city that can't answer, and says which one it replaced", a
   await user.click(button('Open supermarkets'));
 
   expect(await half('Munich').findByText('25%')).toBeInTheDocument();
-  expect(half('Munich').getByText(LONDON_REPLACED)).toBeInTheDocument();
+  expect(half('Munich').getByText(LONDON_REPLACED)).toHaveAttribute('role', 'status');
   expect(screen.queryByText(LONDON_REPLACED_BRIEF)).not.toBeInTheDocument();
   expect(screen.queryByRole('region', { name: 'London' })).not.toBeInTheDocument();
 
@@ -364,7 +375,7 @@ it.each([
   await user.click(button('Open supermarkets'));
 
   expect(await half('Munich').findByText('25%')).toBeInTheDocument();
-  expect(screen.getByText(LONDON_REPLACED_BRIEF)).toBeInTheDocument();
+  expect(screen.getByText(LONDON_REPLACED_BRIEF)).toHaveAttribute('role', 'status');
   expect(screen.queryByText(LONDON_REPLACED)).not.toBeInTheDocument();
 });
 

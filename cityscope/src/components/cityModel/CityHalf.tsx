@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography';
 import MapIcon from '@mui/icons-material/Map';
 import { alpha } from '@mui/material/styles';
 import { DISPLAY, ROLE } from '../../theme';
+import { VISUALLY_HIDDEN } from '../visuallyHidden';
 import { ACTION_SX } from '../reach/panelStyles';
 import { NOTE_SX } from './halfStyles';
 
@@ -116,11 +117,15 @@ function CityHalf({
           </IconButton>
         )}
         {coverage && <Typography sx={noteSx}>{coverage}</Typography>}
-        {note && <Typography sx={{ ...noteSx, mt: 0.25, maxWidth: 330, color: 'rgba(255,255,255,0.86)' }}>{note}</Typography>}
+        {/* Always there, so a screen reader hears that the city was changed for it. */}
+        <Typography role="status" sx={{ ...noteSx, mt: note ? 0.25 : 0, maxWidth: 330, color: 'rgba(255,255,255,0.86)' }}>
+          {note}
+        </Typography>
       </Box>
 
-      {/* The answer takes the answer colour, and is announced as it changes. */}
-      <Box aria-live={quiet ? 'off' : 'polite'} sx={ANSWER_SX[layout]}>
+      {/* The answer takes the answer colour, and is announced as it changes, with whose it is. */}
+      <Box aria-live={quiet ? 'off' : 'polite'} aria-atomic sx={ANSWER_SX[layout]}>
+        <Box component="span" sx={VISUALLY_HIDDEN}>{`${city.name}: `}</Box>
         {children}
       </Box>
 

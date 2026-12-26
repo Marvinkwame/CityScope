@@ -98,6 +98,17 @@ it('shows both cities at the same time and needs', async () => {
   );
 });
 
+it('names the city whose figure is announced', async () => {
+  stubCities();
+  await openAndWait();
+
+  for (const [name, figure] of [['Paris', '75%'], ['London', '25%']]) {
+    const announced = half(name).getByText(figure).closest('[aria-live="polite"]');
+    expect(announced).toHaveAttribute('aria-atomic', 'true');
+    expect(announced).toHaveTextContent(new RegExp(`^${name}: ${figure}\\s*of residents$`));
+  }
+});
+
 it('changing the time changes both cities, and leaves the map alone', async () => {
   stubCities();
   const { user } = await openAndWait();

@@ -71,7 +71,10 @@ function Headline({ parts, room, shapes, note, compact, minutesMenu }: HeadlineP
         </Typography>
       </Box>
       {shapes && <Typography sx={{ ...UNDER_SX, mt: 0.25 }}>{shapes}</Typography>}
-      {note && <Typography sx={{ ...UNDER_SX, mt: 0.25 }}>{note}</Typography>}
+      {/* Always there, so a screen reader hears that a city was changed for it. */}
+      <Typography role="status" sx={{ ...UNDER_SX, mt: note ? 0.25 : 0 }}>
+        {note}
+      </Typography>
     </Box>
   );
 }
