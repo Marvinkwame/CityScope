@@ -11,7 +11,7 @@ import type { Theme } from '@mui/material/styles';
 import { useCities } from '../../hooks/useCities';
 import { useCityReach } from '../../hooks/useCityReach';
 import { usePlay } from '../../hooks/usePlay';
-import { clockHeadline, needsHeadline } from '../../lib/cityModel/headline';
+import { clockHeadline, clockRoom, needsHeadline, needsRoom } from '../../lib/cityModel/headline';
 import { canAnswerByClock } from '../../lib/cityModel/pairs';
 import {
   clockPartnerFor,
@@ -206,29 +206,28 @@ function CompareView() {
     );
   };
 
-  const parts = byClock
-    ? clockHeadline({
-        slot,
-        // On its side, a phone has room for one line, and the menu below says this.
-        minutes: layout === 'column' ? null : minutes,
-        cities: [
-          { name: nameA, clock: clockA },
-          { name: nameB, clock: clockB },
-        ].map(({ name, clock: { shares, availability } }) => ({
-          name,
-          share: shares && shares.low[slot],
-          tooFew: availability === 'too-few',
-        })),
-        brief: layout !== 'corner',
-      })
-    : needsHeadline({
-        needs,
-        minutes,
-        cities: [
-          { name: nameA, share: answerA?.summary.share ?? null },
-          { name: nameB, share: answerB?.summary.share ?? null },
-        ],
-      });
+  const askedByClock = {
+    slot,
+    // On its side, a phone has little height, and the menu below says this.
+    minutes: layout === 'column' ? null : minutes,
+    cities: [
+      { name: nameA, clock: clockA },
+      { name: nameB, clock: clockB },
+    ].map(({ name, clock: { shares, availability } }) => ({
+      name,
+      share: shares && shares.low[slot],
+      tooFew: availability === 'too-few',
+    })),
+    brief: layout !== 'corner',
+  };
+  const askedOfNeeds = {
+    needs,
+    minutes,
+    cities: [
+      { name: nameA, share: answerA?.summary.share ?? null },
+      { name: nameB, share: answerB?.summary.share ?? null },
+    ],
+  };
 
   const hoursAsOf = (clockA.hours ?? clockB.hours)?.hoursAsOf ?? null;
   const credits = <Credits hours={byClock ? hoursCredit(hoursAsOf) : null} />;
@@ -273,8 +272,10 @@ function CompareView() {
       </Box>
 
       <Headline
-        parts={parts}
-        under={layout === 'corner' ? shapesLine(question) : replacedLine(swaps)}
+        parts={byClock ? clockHeadline(askedByClock) : needsHeadline(askedOfNeeds)}
+        room={byClock ? clockRoom(askedByClock) : needsRoom(askedOfNeeds)}
+        shapes={layout === 'corner' ? shapesLine(question) : null}
+        note={layout === 'corner' ? null : replacedLine(swaps)}
         compact={layout !== 'corner'}
         minutesMenu={
           byClock && phone ? (

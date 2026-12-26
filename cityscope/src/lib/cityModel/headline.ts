@@ -1,6 +1,7 @@
 /** The comparison's answer in one sentence, as plain data, so each colour and the menu inside it are a component's business. */
 
 import { slotWords } from '../clock/copy';
+import { DAY_SLOTS } from '../clock/model';
 import { percent } from '../reach/copy';
 import { NEED_IDS, REACH_NEEDS } from '../reach/model';
 import type { NeedId, ReachMinutes } from '../reach/model';
@@ -45,6 +46,16 @@ export function clockHeadline({ slot, minutes, cities, brief }: ClockQuestion): 
   return [...answer, ` ${silent.join(' and ')} ${silent.length === 1 ? 'lists' : 'list'} too few opening hours to say.`];
 }
 
+/** The longest time of the week and the longest figure, for the room a sentence needs. */
+const LONGEST_SLOT = 2 * DAY_SLOTS + 40;
+const LONGEST_SHARE = 0.996;
+
+/** The sentence at its longest while its time and figures change, with both cities known. */
+export function clockRoom(question: ClockQuestion): Part[] {
+  const cities = question.cities.map((city) => (city.tooFew ? city : { ...city, share: LONGEST_SHARE }));
+  return clockHeadline({ ...question, slot: LONGEST_SLOT, cities });
+}
+
 const COUNT_WORDS: Readonly<Record<number, string>> = { 3: 'three', 4: 'four', 5: 'five' };
 
 /** "all six everyday needs", "all four chosen needs", "a supermarket and a park". */
@@ -67,6 +78,12 @@ export function needsHeadline({ needs, minutes, cities }: NeedsQuestion): Part[]
   const people = peopleIn(cities);
   const walk: Part[] = [` can walk to ${needsWords(needs)} within `, { minutes }];
   return people ? [...people, ...walk, '.'] : ['Who', ...walk, '?'];
+}
+
+/** The same at its longest while its times play. */
+export function needsRoom(question: NeedsQuestion): Part[] {
+  const cities = question.cities.map((city) => ({ ...city, share: LONGEST_SHARE }));
+  return needsHeadline({ ...question, minutes: 20, cities });
 }
 
 /** The parts as one plain sentence. */

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { NEED_IDS } from '../reach/model';
+import { SLOTS } from '../clock/model';
+import { NEED_IDS, REACH_MINUTES } from '../reach/model';
 import type { NeedId, ReachMinutes } from '../reach/model';
-import { clockHeadline, needsHeadline, plain } from './headline';
+import { clockHeadline, clockRoom, needsHeadline, needsRoom, plain } from './headline';
 
 const SUN_14 = 316;
 const PARIS = { name: 'Paris', share: 0.99, tooFew: false };
@@ -85,5 +86,35 @@ describe('needsHeadline', () => {
     expect(plain(needsHeadline({ needs: NEED_IDS, minutes: 10, cities: none }))).toBe(
       'Who can walk to all six everyday needs within 10 minutes?',
     );
+  });
+});
+
+describe('the room a sentence needs', () => {
+  const SHARES = [null, 0, 0.001, 0.09, 0.5, 0.994, 0.996, 1];
+  const longest = (sentences: readonly string[]) => Math.max(...sentences.map((said) => said.length));
+
+  it("is the longest it gets while its time and figures change, so the models don't move", () => {
+    const question = { slot: SUN_14, minutes: 15 as const, brief: false };
+    const said = Array.from({ length: SLOTS }, (_, slot) =>
+      SHARES.map((share) => plain(clockHeadline({ ...question, slot, cities: [{ ...PARIS, share }, MUNICH] }))),
+    ).flat();
+    const room = plain(clockRoom({ ...question, cities: [loading(PARIS), MUNICH] }));
+    expect(room).toMatch(/^On Wednesday at .*Paris and .*Munich/);
+    expect(room.length).toBeGreaterThanOrEqual(longest(said));
+  });
+
+  it("counts why a city can't answer", () => {
+    const room = plain(clockRoom({ slot: SUN_14, minutes: 15, brief: false, cities: [PARIS, LONDON] }));
+    expect(room).toMatch(/ of people in Paris can walk .* London lists too few opening hours to say\.$/);
+  });
+
+  it('holds for Everyday needs as its times play', () => {
+    const cities = [{ name: 'Paris', share: null }, { name: 'London', share: 0.33 }];
+    const said = REACH_MINUTES.flatMap((minutes) =>
+      SHARES.map((share) =>
+        plain(needsHeadline({ needs: NEED_IDS, minutes, cities: cities.map((city) => ({ ...city, share })) })),
+      ),
+    );
+    expect(plain(needsRoom({ needs: NEED_IDS, minutes: 5, cities })).length).toBeGreaterThanOrEqual(longest(said));
   });
 });

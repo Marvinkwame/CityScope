@@ -187,6 +187,15 @@ it('moves both cities with the keyboard, and says so once', async () => {
   expect(live('Paris')).toHaveAttribute('aria-live', 'polite');
 });
 
+it('keeps room for the longest sentence, which nobody sees or hears', async () => {
+  stubCities();
+  await openAndWait();
+
+  const room = screen.getByText(/^Wednesday at /).closest('[aria-hidden="true"]');
+  expect(room).toHaveTextContent(/people in Paris and .* in Munich can walk to an open supermarket within 15 minutes\.$/);
+  expect(room).not.toBeVisible();
+});
+
 it('plays a day an hour at a time, and stops when a time is picked', async () => {
   stubCities();
   await openAndWait();
