@@ -40,7 +40,17 @@ function ChartTitle({ words, compact }: { words: string; compact: boolean }) {
       <Box component="span" sx={{ display: 'flex', columnGap: 1.5, color: 'rgba(255,255,255,0.72)' }}>
         {shades.map(({ label, opacity }) => (
           <Box component="span" key={label} sx={{ display: 'flex', alignItems: 'center', gap: 0.6, whiteSpace: 'nowrap' }}>
-            <Box component="span" sx={{ width: 10, height: 10, borderRadius: '2px', background: alpha(ROLE.answer, opacity) }} />
+            <Box
+              component="span"
+              sx={{
+                width: 11,
+                height: 11,
+                borderRadius: '2px',
+                // The fainter shade can hardly be told from the panel without an edge.
+                border: '1px solid rgba(255,255,255,0.3)',
+                background: alpha(ROLE.answer, opacity),
+              }}
+            />
             <span>{label}</span>
           </Box>
         ))}

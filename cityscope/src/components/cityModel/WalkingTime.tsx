@@ -26,6 +26,8 @@ function WalkingTime({ stops, minutes, onChange, label, inline = false }: Walkin
         color: ROLE.you,
         verticalAlign: 'baseline',
         '& .MuiSelect-select': { py: inline ? '1px' : 0.5, pl: 1.25 },
+        // A line of text is too low for a thumb, so it can be tapped a little above and below.
+        ...(inline ? { '& .MuiSelect-select::after': { content: '""', position: 'absolute', inset: '-8px 0' } } : {}),
         '& .MuiSelect-icon': { color: ROLE.you },
       }}
     >
