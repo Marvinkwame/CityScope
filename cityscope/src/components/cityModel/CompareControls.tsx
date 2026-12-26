@@ -19,12 +19,24 @@ interface CompareControlsProps {
   onPlay: () => void;
   needs: readonly NeedId[];
   onToggleNeed: (id: NeedId) => void;
+  /** A phone, or little height. */
+  compact: boolean;
   /** Last, where there is no room for them beside the models. */
   credits: ReactNode;
 }
 
-/** The question asked of both cities, and what the models' colours and heights mean. */
-function CompareControls({ stops, minutes, onMinutes, playing, onPlay, needs, onToggleNeed, credits }: CompareControlsProps) {
+/** The question asked of both cities, and what the models' colours mean. */
+function CompareControls({
+  stops,
+  minutes,
+  onMinutes,
+  playing,
+  onPlay,
+  needs,
+  onToggleNeed,
+  compact,
+  credits,
+}: CompareControlsProps) {
   return (
     <Box
       sx={{
@@ -60,7 +72,7 @@ function CompareControls({ stops, minutes, onMinutes, playing, onPlay, needs, on
         <NeedToggles needs={needs} onToggle={onToggleNeed} layout="row" />
       </Box>
 
-      <ModelKey entries={reachLegend(needs.length)} />
+      <ModelKey entries={reachLegend(needs.length)} brief={compact} />
 
       {credits}
     </Box>

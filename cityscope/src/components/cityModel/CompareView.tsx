@@ -11,7 +11,17 @@ import type { Theme } from '@mui/material/styles';
 import { useCities } from '../../hooks/useCities';
 import { useCityReach } from '../../hooks/useCityReach';
 import { usePlay } from '../../hooks/usePlay';
-import { clockPartnerFor, commonStops, coverageWords, hardestLine } from '../../lib/cityModel/words';
+import { clockHeadline, clockRoom, needsHeadline, needsRoom } from '../../lib/cityModel/headline';
+import { canAnswerByClock } from '../../lib/cityModel/pairs';
+import {
+  clockPartnerFor,
+  commonStops,
+  coverageWords,
+  hardestLine,
+  replacedLine,
+  replacedNote,
+  shapesLine,
+} from '../../lib/cityModel/words';
 import { hoursCredit } from '../../lib/clock/copy';
 import { PLAY_STEP_MS, dayAhead } from '../../lib/clock/model';
 import { POPULATION_CREDIT } from '../../lib/reach/copy';
@@ -30,6 +40,7 @@ import type { WordsLayout } from './CityHalf';
 import ClockAnswer from './ClockAnswer';
 import ClockControls from './ClockControls';
 import CompareControls from './CompareControls';
+import Headline from './Headline';
 import ModelStage from './ModelStage';
 import NeedsAnswer from './NeedsAnswer';
 import QuestionSwitch from './QuestionSwitch';
@@ -91,7 +102,8 @@ function Credits({ hours }: { hours: string | null }) {
  */
 function CompareView() {
   const comparison = useCompareStore();
-  const { a, b, minutes: chosenMinutes, needs, question, slot, ask, close, setCity, setMinutes, setSlot, toggleNeed } = comparison;
+  const { a, b, minutes: chosenMinutes, needs, question, slot, replaced } = comparison;
+  const { ask, close, setCity, setMinutes, setSlot, toggleNeed } = comparison;
   const byClock = question === 'clock';
   const { data: cities } = useCities();
   const reachA = useCityReach(a);
@@ -120,7 +132,16 @@ function CompareView() {
   const nameA = onMapA?.name ?? payloadA?.meta.cityName ?? a;
   const nameB = onMapB?.name ?? payloadB?.meta.cityName ?? b;
   const choicesBeside = (other: string, shown: { id: string; name: string }) =>
-    cities?.filter((city) => city.id !== other) ?? [shown];
+    (cities?.filter((city) => city.id !== other) ?? [shown]).map(({ id, name }) => ({
+      id,
+      name,
+      remark: byClock && !canAnswerByClock(id) ? 'too few hours listed' : undefined,
+    }));
+  const nameOf = (id: string) => cities?.find((city) => city.id === id)?.name ?? id;
+  const swaps = [
+    { from: replaced.a, to: nameA },
+    { from: replaced.b, to: nameB },
+  ].flatMap(({ from, to }) => (from ? [{ from: nameOf(from), to }] : []));
 
   const half = (
     which: 0 | 1,
@@ -133,6 +154,7 @@ function CompareView() {
   ): ReactNode => {
     const instead = cities?.find(({ id }) => id === clockPartnerFor(other) && id !== city.id);
     const covered = byClock ? clock.blocks : summary && reach.data;
+    const replacedHere = which === 0 ? replaced.a : replaced.b;
     return (
       <CityHalf
         pickerLabel={which === 0 ? 'First city' : 'Second city'}
@@ -149,6 +171,7 @@ function CompareView() {
             : undefined
         }
         coverage={covered && coverageWords(covered.meta)}
+        note={layout === 'corner' && replacedHere ? replacedNote(nameOf(replacedHere)) : undefined}
         layout={layout}
         // Only the figures: the chart says those itself, but not why a city has none.
         quiet={byClock && clock.shares !== null && (dayPlay.playing || onChart)}
@@ -167,7 +190,6 @@ function CompareView() {
             clock={clock}
             reach={reach}
             slot={slot}
-            minutes={minutes}
             layout={layout}
             instead={instead ? { name: instead.name, onShow: () => setCity(which, instead.id) } : null}
           />
@@ -177,13 +199,34 @@ function CompareView() {
             name={city.name}
             reach={reach}
             summary={summary}
-            needs={needs}
-            minutes={minutes}
             compact={layout !== 'corner'}
           />
         )}
       </CityHalf>
     );
+  };
+
+  const askedByClock = {
+    slot,
+    // On its side, a phone has little height, and the menu below says this.
+    minutes: layout === 'column' ? null : minutes,
+    cities: [
+      { name: nameA, clock: clockA },
+      { name: nameB, clock: clockB },
+    ].map(({ name, clock: { shares, availability } }) => ({
+      name,
+      share: shares && shares.low[slot],
+      tooFew: availability === 'too-few',
+    })),
+    brief: layout !== 'corner',
+  };
+  const askedOfNeeds = {
+    needs,
+    minutes,
+    cities: [
+      { name: nameA, share: answerA?.summary.share ?? null },
+      { name: nameB, share: answerB?.summary.share ?? null },
+    ],
   };
 
   const hoursAsOf = (clockA.hours ?? clockB.hours)?.hoursAsOf ?? null;
@@ -228,24 +271,18 @@ function CompareView() {
         </IconButton>
       </Box>
 
-      {byClock && phone && (
-        <Box
-          sx={{
-            flex: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            px: 2,
-            py: 0.75,
-            borderBottom: '1px solid rgba(255,255,255,0.06)',
-          }}
-        >
-          <Typography sx={{ fontSize: '0.8rem', lineHeight: 1.35, color: 'rgba(255,255,255,0.9)' }}>
-            Who can walk to an open supermarket within
-          </Typography>
-          <WalkingTime stops={stops} minutes={minutes} onChange={setMinutes} label={(stop) => `${stop} min`} />
-        </Box>
-      )}
+      <Headline
+        parts={byClock ? clockHeadline(askedByClock) : needsHeadline(askedOfNeeds)}
+        room={byClock ? clockRoom(askedByClock) : needsRoom(askedOfNeeds)}
+        shapes={layout === 'corner' ? shapesLine(question) : null}
+        note={layout === 'corner' ? null : replacedLine(swaps)}
+        compact={layout !== 'corner'}
+        minutesMenu={
+          byClock && phone ? (
+            <WalkingTime stops={stops} minutes={minutes} onChange={setMinutes} label={(stop) => `${stop} minutes`} inline />
+          ) : undefined
+        }
+      />
 
       <ModelStage
         names={[nameA, nameB]}
@@ -292,6 +329,7 @@ function CompareView() {
           onPlay={timesPlay.toggle}
           needs={needs}
           onToggleNeed={toggleNeed}
+          compact={layout !== 'corner'}
           credits={layout === 'corner' ? null : credits}
         />
       )}

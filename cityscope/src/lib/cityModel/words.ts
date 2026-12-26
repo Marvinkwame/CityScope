@@ -1,10 +1,9 @@
 /** What the comparison says about each city, kept pure so every word is tested. */
 
 import { formatResidents, percent } from '../reach/copy';
-import { NEED_IDS, REACH_MINUTES, REACH_NEEDS } from '../reach/model';
+import { NEED_IDS, REACH_MINUTES } from '../reach/model';
 import type { NeedId, ReachMeta, ReachMinutes } from '../reach/model';
-
-const COUNT_WORDS: Readonly<Record<number, string>> = { 3: 'three', 4: 'four', 5: 'five', 6: 'six' };
+import type { Question } from '../../store/compareStore';
 
 const PLURALS: Readonly<Record<NeedId, string>> = {
   sm: 'supermarkets',
@@ -14,14 +13,6 @@ const PLURALS: Readonly<Record<NeedId, string>> = {
   pk: 'parks',
   st: 'stations',
 };
-
-/** The words after a city's figure: "can walk to all six within 10 minutes". */
-export function reachSentence(needs: readonly NeedId[], minutes: number): string {
-  let what = `all ${COUNT_WORDS[needs.length] ?? needs.length}`;
-  if (needs.length === 2) what = 'both';
-  if (needs.length === 1) what = `a ${REACH_NEEDS.find((n) => n.id === needs[0])?.label.toLowerCase()}`;
-  return `can walk to ${what} within ${minutes} minutes`;
-}
 
 /** "All 33 boroughs, 9.8 M residents": always beside the figure, because the cities cover very different areas. */
 export function coverageWords({ coverage, residents }: Pick<ReachMeta, 'coverage' | 'residents'>): string {
@@ -54,3 +45,25 @@ export function partnerFor(cityId: string): string {
 export function clockPartnerFor(cityId: string): 'munich' | 'paris' {
   return cityId === 'munich' ? 'paris' : 'munich';
 }
+
+/** On a computer, under the city that took its place. */
+export function replacedNote(name: string): string {
+  return `In place of ${name}, where too few supermarkets list their hours`;
+}
+
+/** The same on a phone, once for both cities. Null when neither was replaced. */
+export function replacedLine(swaps: readonly { from: string; to: string }[]): string | null {
+  if (swaps.length === 0) return null;
+  const one = swaps.length === 1;
+  const names = (which: 'from' | 'to') => swaps.map((swap) => swap[which]).join(' and ');
+  return `${names('from')} ${one ? 'lists' : 'list'} too few opening hours, so ${names('to')} ${one ? 'is' : 'are'} shown.`;
+}
+
+/** What a column is, and what its height and its colour say. */
+export function shapesLine(question: Question): string {
+  const bright = question === 'clock' ? 'a supermarket that is open' : 'everything chosen';
+  return `Each column is a block where people live. Taller means more people. Bright means they can walk to ${bright}.`;
+}
+
+/** The same beside the colours, on a phone. */
+export const SHAPES_BRIEF = 'Columns are blocks where people live. Taller means more.';

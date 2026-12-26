@@ -1,8 +1,6 @@
 import Typography from '@mui/material/Typography';
 import type { useCityReach } from '../../hooks/useCityReach';
-import { reachSentence } from '../../lib/cityModel/words';
 import { percent, switchCaption } from '../../lib/reach/copy';
-import type { NeedId, ReachMinutes } from '../../lib/reach/model';
 import type { ReachSummary } from '../../lib/reach/summary';
 import { MONO, ROLE } from '../../theme';
 import { LoadingLine, RetryLine } from './HalfMessages';
@@ -13,13 +11,11 @@ interface NeedsAnswerProps {
   reach: ReturnType<typeof useCityReach>;
   /** Present once the city can be shown. */
   summary: ReachSummary | undefined;
-  needs: readonly NeedId[];
-  minutes: ReachMinutes;
   compact: boolean;
 }
 
 /** How many of a city's residents can walk to everything chosen, or why it can't be said. */
-function NeedsAnswer({ name, reach, summary, needs, minutes, compact }: NeedsAnswerProps) {
+function NeedsAnswer({ name, reach, summary, compact }: NeedsAnswerProps) {
   const { availability, refetch, isFetching } = reach;
   if (summary) {
     return (
@@ -44,7 +40,7 @@ function NeedsAnswer({ name, reach, summary, needs, minutes, compact }: NeedsAns
             mt: compact ? 0.5 : 1,
           }}
         >
-          {reachSentence(needs, minutes)}
+          of residents
         </Typography>
       </>
     );

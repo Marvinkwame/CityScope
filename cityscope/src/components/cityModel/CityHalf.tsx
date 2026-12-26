@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography';
 import MapIcon from '@mui/icons-material/Map';
 import { alpha } from '@mui/material/styles';
 import { DISPLAY, ROLE } from '../../theme';
+import { VISUALLY_HIDDEN } from '../visuallyHidden';
 import { ACTION_SX } from '../reach/panelStyles';
 import { NOTE_SX } from './halfStyles';
 
@@ -30,12 +31,15 @@ export type WordsLayout = 'corner' | 'strip' | 'column';
 interface CityHalfProps {
   pickerLabel: string;
   city: { id: string; name: string };
-  choices: ReadonlyArray<{ id: string; name: string }>;
+  /** `remark` is what to know of a city before choosing it. */
+  choices: ReadonlyArray<{ id: string; name: string; remark?: string }>;
   onChoose: (id: string) => void;
   /** Missing while there is no answer to show there, or the map doesn't know the city. */
   onShowOnMap: (() => void) | undefined;
   /** How much of the city is covered, once it is known. */
   coverage: string | undefined;
+  /** Why this city is here, when the visitor didn't choose it. */
+  note?: string;
   layout: WordsLayout;
   /** The answer isn't announced as it changes, because something else is saying it. */
   quiet?: boolean;
@@ -53,6 +57,7 @@ function CityHalf({
   onChoose,
   onShowOnMap,
   coverage,
+  note,
   layout,
   quiet = false,
   children,
@@ -81,6 +86,8 @@ function CityHalf({
           variant="standard"
           value={city.id}
           onChange={(event) => onChoose(event.target.value)}
+          // Without its remark, which its half says in full.
+          renderValue={() => city.name}
           inputProps={{ 'aria-label': pickerLabel }}
           sx={{
             fontFamily: DISPLAY,
@@ -90,9 +97,17 @@ function CityHalf({
             '& .MuiSelect-icon': { color: ROLE.you },
           }}
         >
-          {choices.map(({ id, name }) => (
+          {choices.map(({ id, name, remark }) => (
             <MenuItem key={id} value={id}>
               {name}
+              {remark && (
+                <>
+                  {' '}
+                  <Typography component="span" sx={{ ml: 1.5, fontSize: '0.74rem', color: 'rgba(255,255,255,0.62)' }}>
+                    {remark}
+                  </Typography>
+                </>
+              )}
             </MenuItem>
           ))}
         </Select>
@@ -102,10 +117,15 @@ function CityHalf({
           </IconButton>
         )}
         {coverage && <Typography sx={noteSx}>{coverage}</Typography>}
+        {/* Always there, so a screen reader hears that the city was changed for it. */}
+        <Typography role="status" sx={{ ...noteSx, mt: note ? 0.25 : 0, maxWidth: 330, color: 'rgba(255,255,255,0.86)' }}>
+          {note}
+        </Typography>
       </Box>
 
-      {/* The answer takes the answer colour, and is announced as it changes. */}
-      <Box aria-live={quiet ? 'off' : 'polite'} sx={ANSWER_SX[layout]}>
+      {/* The answer takes the answer colour, and is announced as it changes, with whose it is. */}
+      <Box aria-live={quiet ? 'off' : 'polite'} aria-atomic sx={ANSWER_SX[layout]}>
+        <Box component="span" sx={VISUALLY_HIDDEN}>{`${city.name}: `}</Box>
         {children}
       </Box>
 

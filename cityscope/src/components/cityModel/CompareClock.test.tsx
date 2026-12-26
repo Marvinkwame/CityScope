@@ -1,7 +1,8 @@
 import CssBaseline from '@mui/material/CssBaseline';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { atMostLine } from '../../lib/clock/copy';
+import { SHAPES_BRIEF, shapesLine } from '../../lib/cityModel/words';
+import { atMostLine, weekTitle } from '../../lib/clock/copy';
 import { weekShares } from '../../lib/clock/week';
 import { percent } from '../../lib/reach/copy';
 import { NEED_IDS, REACH_MINUTES } from '../../lib/reach/model';
@@ -15,11 +16,12 @@ import { useReachStore } from '../../store/reachStore';
 import { useUIStore } from '../../store/uiStore';
 import { expectReadable, parseColour } from '../../test/contrast';
 import { heldAnswer, stubApi } from '../../test/fetchStub';
+import { headline } from '../../test/headline';
 import { hoursFile, tooFewHours } from '../../test/hoursFixture';
 import { PHONE, SIDEWAYS_PHONE, setMediaMatcher } from '../../test/media';
 import { FIXTURE_K, reachPayload } from '../../test/reachFixture';
 import { renderWithProviders } from '../../test/render';
-import { INK } from '../../theme';
+import { INK, INK_1 } from '../../theme';
 import CompareView from './CompareView';
 
 const TUE_14 = 76;
@@ -120,7 +122,7 @@ it('asks both cities about open supermarkets, on a Sunday at first', async () =>
   expect(await half('Munich').findByText('25%')).toBeInTheDocument();
   for (const name of ['Paris', 'Munich']) {
     expect(half(name).getByText(/^At least/)).toBeInTheDocument();
-    expect(half(name).getByText('can walk to an open supermarket within 15 minutes')).toBeInTheDocument();
+    expect(half(name).getByText('of residents')).toBeInTheDocument();
     expect(half(name).queryByText(/^Hardest to reach/)).not.toBeInTheDocument();
   }
   expect(screen.getByText('Sunday 14:00')).toBeInTheDocument();
@@ -143,6 +145,21 @@ it.each(REACH_MINUTES.flatMap((minutes) => [TUE_14, FRI_20, SUN_14].map((slot) =
     }
   },
 );
+
+it('gives the answer in one sentence, and changes it with the time', async () => {
+  stubCities();
+  const { user } = await openAndWait();
+  expect(headline()).toBe(
+    'On Sunday at 14:00, at least 75% of people in Paris and 25% in Munich can walk to an open supermarket within 15 minutes.',
+  );
+
+  act(() => slider().focus());
+  await user.keyboard('{ArrowRight}');
+
+  expect(headline()).toMatch(/^On Sunday at 14:30, at least 75%/);
+  // The halves announce their figures already.
+  expect(document.querySelector('[data-headline]')?.closest('[aria-live]')).toBeNull();
+});
 
 it("says how high a figure could be, because some shops don't list their hours", async () => {
   stubCities();
@@ -168,6 +185,26 @@ it('moves both cities with the keyboard, and says so once', async () => {
 
   act(() => slider().blur());
   expect(live('Paris')).toHaveAttribute('aria-live', 'polite');
+});
+
+it('names the city whose figure is announced', async () => {
+  stubCities();
+  await openAndWait();
+
+  for (const [name, figure] of [['Paris', '75%'], ['Munich', '25%']]) {
+    const announced = half(name).getByText(figure).closest('[aria-live="polite"]');
+    expect(announced).toHaveAttribute('aria-atomic', 'true');
+    expect(announced).toHaveTextContent(new RegExp(`^${name}: At least ${figure}\\s*of residents`));
+  }
+});
+
+it('keeps room for the longest sentence, which nobody sees or hears', async () => {
+  stubCities();
+  await openAndWait();
+
+  const room = screen.getByText(/^Wednesday at /).closest('[aria-hidden="true"]');
+  expect(room).toHaveTextContent(/people in Paris and .* in Munich can walk to an open supermarket within 15 minutes\.$/);
+  expect(room).not.toBeVisible();
 });
 
 it('plays a day an hour at a time, and stops when a time is picked', async () => {
@@ -200,6 +237,9 @@ it('goes on playing when a city changes, and never shows the old figures under t
 
   expect(half('Berlin').getByText('Loading opening hours…')).toBeInTheDocument();
   expect(half('Berlin').queryByText(/%$/)).not.toBeInTheDocument();
+  expect(headline()).toBe(
+    'On Sunday at 15:00, at least 75% of people in Paris can walk to an open supermarket within 15 minutes.',
+  );
   expect(screen.getByText('Sunday 15:00')).toBeInTheDocument();
 
   berlin.release({ status: 200, body: hours('berlin') });
@@ -226,11 +266,10 @@ it("changes the walking time for both cities, and leaves the map's alone", async
   const { user } = await openAndWait();
 
   await user.click(screen.getByRole('combobox', { name: 'Walking time' }));
-  await user.click(screen.getByRole('option', { name: 'Within 20 minutes' }));
+  await user.click(screen.getByRole('option', { name: 'Within 10 minutes' }));
 
-  for (const name of ['Paris', 'Munich']) {
-    expect(half(name).getByText('can walk to an open supermarket within 20 minutes')).toBeInTheDocument();
-  }
+  for (const name of ['Paris', 'Munich']) expect(half(name).getByText('0%')).toBeInTheDocument();
+  expect(headline()).toMatch(/within 10 minutes\.$/);
   expect(useReachStore.getState().minutes).toBe(15);
 });
 
@@ -244,12 +283,13 @@ it('shows Everyday needs at once when switched back before the hours arrive', as
   await user.click(button('Open supermarkets'));
   expect(half('Paris').getByText('Loading opening hours…')).toBeInTheDocument();
   expect(half('Paris').queryByText(/%$/)).not.toBeInTheDocument();
+  expect(headline()).toBe('Who can walk to an open supermarket within 15 minutes?');
   expect(slider()).toHaveAttribute('aria-valuetext', 'Sunday 14:00. Paris, loading. Munich, loading');
 
   await user.click(button('Everyday needs'));
   expect(half('Paris').getByText('75%')).toBeInTheDocument();
   expect(half('Munich').getByText('25%')).toBeInTheDocument();
-  expect(half('Paris').getByText('can walk to all six within 15 minutes')).toBeInTheDocument();
+  expect(headline()).toMatch(/can walk to all six everyday needs within 15 minutes\.$/);
   expect(screen.queryByText('Loading opening hours…')).not.toBeInTheDocument();
 });
 
@@ -294,6 +334,7 @@ it("says why a city can't answer, and offers one that can", async () => {
   expect(half('London').queryByRole('button', { name: 'Show on the map: London' })).not.toBeInTheDocument();
   expect(half('Paris').getByRole('button', { name: 'Show on the map: Paris' })).toBeInTheDocument();
   expect(screen.getByText('Not enough listed hours')).toBeInTheDocument();
+  expect(headline()).toMatch(/^On Sunday at 14:00, at least 75% of people in Paris can walk .* London lists too few opening hours to say\.$/);
   expect(slider()).toHaveAttribute('aria-valuetext', 'Sunday 14:00. Paris, at least 75%. London, no answer');
 
   await user.click(button('Show Munich instead'));
@@ -301,6 +342,73 @@ it("says why a city can't answer, and offers one that can", async () => {
   expect(await half('Munich').findByText('25%')).toBeInTheDocument();
   // The button has gone, so the city it brought holds the reader's place.
   expect(screen.getByRole('region', { name: 'Munich' })).toHaveFocus();
+});
+
+const LONDON_REPLACED = 'In place of London, where too few supermarkets list their hours';
+const LONDON_REPLACED_BRIEF = 'London lists too few opening hours, so Munich is shown.';
+
+it("never starts on a city that can't answer, and says which one it replaced", async () => {
+  stubCities();
+  const { user } = await openClock({ b: 'london', slot: undefined });
+
+  await user.click(button('Open supermarkets'));
+
+  expect(await half('Munich').findByText('25%')).toBeInTheDocument();
+  expect(half('Munich').getByText(LONDON_REPLACED)).toHaveAttribute('role', 'status');
+  expect(screen.queryByText(LONDON_REPLACED_BRIEF)).not.toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'London' })).not.toBeInTheDocument();
+
+  await user.click(button('Everyday needs'));
+
+  expect(await half('London').findByText('25%')).toBeInTheDocument();
+  expect(screen.queryByText(LONDON_REPLACED)).not.toBeInTheDocument();
+});
+
+it.each([
+  ['a phone', PHONE],
+  ['a phone on its side', SIDEWAYS_PHONE],
+])('on %s, says which city was replaced once, above both', async (_where, media) => {
+  setMediaMatcher(media);
+  stubCities();
+  const { user } = await openClock({ b: 'london', slot: undefined });
+
+  await user.click(button('Open supermarkets'));
+
+  expect(await half('Munich').findByText('25%')).toBeInTheDocument();
+  expect(screen.getByText(LONDON_REPLACED_BRIEF)).toHaveAttribute('role', 'status');
+  expect(screen.queryByText(LONDON_REPLACED)).not.toBeInTheDocument();
+});
+
+it('marks the cities with too few hours in the list, and still offers them', async () => {
+  stubCities();
+  const { user } = await openAndWait();
+  const picker = () => screen.getByRole('combobox', { name: 'Second city' });
+
+  await user.click(picker());
+  expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+    'Berlin',
+    'London too few hours listed',
+    'Munich',
+    'New York too few hours listed',
+  ]);
+  await user.click(screen.getByRole('option', { name: 'London too few hours listed' }));
+
+  expect(await half('London').findByText(/^Only 47%/)).toBeInTheDocument();
+  expect(picker()).toHaveTextContent(/^London$/);
+
+  await user.click(button('Everyday needs'));
+  await user.click(picker());
+  expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Berlin', 'London', 'Munich', 'New York']);
+});
+
+it('tells the truth when a listed city has too few hours after all', async () => {
+  stubCities({ '/api/cities/munich/hours': answer(tooFew('munich', 0.6)) });
+  const { user } = await openClock({ slot: undefined });
+
+  await user.click(button('Open supermarkets'));
+
+  expect(await half('Munich').findByText(/^Only 60%/)).toBeInTheDocument();
+  expect(half('Munich').queryByText(/%$/)).not.toBeInTheDocument();
 });
 
 it('offers two different cities when neither can answer', async () => {
@@ -353,6 +461,7 @@ it('says when a city has no opening hours yet, and offers one that has', async (
 
   expect(await half('Berlin').findByText('No opening hours for this city yet')).toBeInTheDocument();
   expect(half('Berlin').getByRole('button', { name: 'Show Munich instead' })).toBeInTheDocument();
+  expect(screen.getByText('No answer')).toBeInTheDocument();
 });
 
 it('never offers a city itself', async () => {
@@ -381,15 +490,42 @@ it.each([
   expect(useUIStore.getState().sidebarOpen).toBe(!phone);
 });
 
-it('on a phone, says the question once and shows a day at a time', async () => {
+it('on a phone, the walking time is picked inside the sentence', async () => {
+  setMediaMatcher(PHONE);
+  stubCities();
+  const { user } = await openAndWait();
+  expect(headline()).toBe(
+    'On Sunday at 14:00, at least 75% of people in Paris and 25% in Munich can walk to an open supermarket within 15 minutes.',
+  );
+  const menu = screen.getByRole('combobox', { name: 'Walking time' });
+  expect(menu.closest('[data-headline]')).toBeInTheDocument();
+
+  await user.click(menu);
+  await user.click(screen.getByRole('option', { name: '10 minutes' }));
+
+  for (const name of ['Paris', 'Munich']) expect(half(name).getByText('0%')).toBeInTheDocument();
+  expect(headline()).toMatch(/within 10 minutes\.$/);
+});
+
+it('on its side, a phone leaves the walking time to the menu below', async () => {
+  setMediaMatcher(SIDEWAYS_PHONE);
+  stubCities();
+  await openAndWait();
+
+  expect(headline()).toBe(
+    'On Sunday at 14:00, at least 75% of people in Paris and 25% in Munich can walk to an open supermarket.',
+  );
+  expect(screen.getByRole('combobox', { name: 'Walking time' }).closest('[data-headline]')).toBeNull();
+  // Its narrow columns are for the figures; the sentence says of whom.
+  expect(screen.queryByText('of residents')).not.toBeInTheDocument();
+});
+
+it('on a phone, shows a day at a time', async () => {
   setMediaMatcher(PHONE);
   stubCities();
   const { user } = await openAndWait({ minutes: 10 });
 
   expect(screen.getByRole('dialog', { name: 'Compare two cities' })).toBeInTheDocument();
-  expect(screen.getByText('Who can walk to an open supermarket within')).toBeInTheDocument();
-  expect(screen.getByRole('combobox', { name: 'Walking time' })).toHaveTextContent('10 min');
-  expect(screen.queryByText(/^can walk to/)).not.toBeInTheDocument();
   expect(half('Paris').getByText('At most 75%')).toBeInTheDocument();
   const key = within(screen.getByRole('list', { name: 'Block colours' }));
   expect(key.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
@@ -419,7 +555,79 @@ it.each([
     'Hours are as listed on 20 Oct 2026. They can be wrong, and leave out public holidays.',
   );
   expect(within(screen.getByRole('list', { name: 'Block colours' })).getAllByRole('listitem')).toHaveLength(3);
-  expect(screen.getByText('Height shows residents')).toBeInTheDocument();
+});
+
+it.each([
+  ['a desktop', null],
+  ['a phone', PHONE],
+  ['a phone on its side', SIDEWAYS_PHONE],
+])('says what the shapes mean once on %s', async (_where, media) => {
+  if (media) setMediaMatcher(media);
+  stubCities();
+  await openAndWait();
+
+  expect(screen.queryAllByText(shapesLine('clock'))).toHaveLength(media ? 0 : 1);
+  expect(screen.queryAllByText(SHAPES_BRIEF)).toHaveLength(media ? 1 : 0);
+});
+
+it.each([
+  ['a desktop', null],
+  ['a phone', PHONE],
+  ['a phone on its side', SIDEWAYS_PHONE],
+])('says what the week chart shows and how to read it on %s', async (_where, media) => {
+  if (media) setMediaMatcher(media);
+  stubCities();
+  await openAndWait();
+
+  const title = screen.getByText(weekTitle(15, media !== null));
+  expect(title.parentElement).toHaveTextContent(/at least\s*at most$/);
+  // Each city's own, hidden from screen readers, which hear the figures from the slider.
+  for (const end of ['100%', '0']) {
+    const marks = screen.getAllByText(end);
+    expect(marks).toHaveLength(2);
+    for (const mark of marks) expect(mark.closest('[aria-hidden="true"]')).toBeInTheDocument();
+  }
+});
+
+it("the week chart's title follows the walking time", async () => {
+  stubCities();
+  await openAndWait();
+  act(() => compare().setMinutes(20));
+  expect(screen.getByText(weekTitle(20, false))).toBeInTheDocument();
+});
+
+it("gives a city that can't answer no scale, and keeps its words clear of the time's line", async () => {
+  stubCities();
+  await openClock({ b: 'london' });
+  await half('Paris').findByText('75%');
+  await half('London').findByText(/^Only 47%/);
+
+  expect(screen.getAllByText('100%')).toHaveLength(1);
+  expect(screen.getAllByText('0')).toHaveLength(1);
+  const words = getComputedStyle(screen.getByText('Not enough listed hours'));
+  expect(parseColour(words.backgroundColor)).toEqual(parseColour(INK_1));
+  expect(words.position).toBe('relative');
+  expect(Number(words.zIndex)).toBeGreaterThan(0);
+});
+
+it("explains the grey of a city that can't answer, only while there is one", async () => {
+  const london = heldAnswer();
+  stubCities({ '/api/cities/london/hours': () => london.answer });
+  await openAndWait();
+  const key = () =>
+    within(screen.getByRole('list', { name: 'Block colours' }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent);
+  expect(key()).toHaveLength(3);
+
+  act(() => compare().setCity(1, 'london'));
+  await half('London').findByText('Loading opening hours…');
+  expect(key()).toHaveLength(3);
+
+  london.release({ status: 200, body: tooFew('london', 0.47) });
+  await half('London').findByText(/^Only 47%/);
+  expect(key()).toHaveLength(4);
+  expect(key().at(-1)).toBe('No answer');
 });
 
 it('can be read everywhere', async () => {
@@ -431,12 +639,20 @@ it('can be read everywhere', async () => {
   expectReadable(screen.getByRole('dialog'), parseColour(INK), [
     'Everyday needs',
     'Open supermarkets',
-    'can walk to an open supermarket within 15 minutes',
+    'of residents',
+    'Sunday at 14:00',
+    ', at least',
     'Show Munich instead',
     'Sunday 14:00',
     'Within 15 minutes',
     'Not enough listed hours',
+    weekTitle(15, false),
+    'at least',
+    'at most',
+    '100%',
+    shapesLine('clock'),
     'An open one within reach',
+    'No answer',
     'Tue',
   ]);
 });

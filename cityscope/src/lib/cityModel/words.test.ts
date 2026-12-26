@@ -1,22 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { NEED_IDS, REACH_MINUTES } from '../reach/model';
 import type { NeedId } from '../reach/model';
-import { clockPartnerFor, commonStops, coverageWords, hardestLine, partnerFor, reachSentence } from './words';
+import {
+  clockPartnerFor,
+  commonStops,
+  coverageWords,
+  hardestLine,
+  partnerFor,
+  replacedLine,
+  replacedNote,
+  SHAPES_BRIEF,
+  shapesLine,
+} from './words';
 
 /** London's shares within 10 minutes. */
 const LONDON: Record<NeedId, number> = { sm: 0.66, ph: 0.74, dr: 0.71, sc: 0.91, pk: 0.91, st: 0.54 };
-
-describe('reachSentence', () => {
-  it.each<[readonly NeedId[], number, string]>([
-    [NEED_IDS, 10, 'can walk to all six within 10 minutes'],
-    [['sm', 'ph', 'dr', 'sc'], 15, 'can walk to all four within 15 minutes'],
-    [['sm', 'pk', 'st'], 5, 'can walk to all three within 5 minutes'],
-    [['sm', 'pk'], 5, 'can walk to both within 5 minutes'],
-    [['sm'], 5, 'can walk to a supermarket within 5 minutes'],
-  ])('finishes the figure for %j in %i minutes', (needs, minutes, sentence) => {
-    expect(reachSentence(needs, minutes)).toBe(sentence);
-  });
-});
 
 describe('coverageWords', () => {
   it('says what is covered and how many people that is', () => {
@@ -65,5 +63,37 @@ describe('clockPartnerFor', () => {
     expect(clockPartnerFor('paris')).toBe('munich');
     expect(clockPartnerFor('london')).toBe('munich');
     expect(clockPartnerFor('munich')).toBe('paris');
+  });
+});
+
+describe('a city that was replaced', () => {
+  it('is named beside the one that took its place', () => {
+    expect(replacedNote('London')).toBe('In place of London, where too few supermarkets list their hours');
+  });
+
+  it.each([
+    [[], null],
+    [[{ from: 'London', to: 'Munich' }], 'London lists too few opening hours, so Munich is shown.'],
+    [
+      [{ from: 'London', to: 'Paris' }, { from: 'Tokyo', to: 'Munich' }],
+      'London and Tokyo list too few opening hours, so Paris and Munich are shown.',
+    ],
+  ])('is said in one line where room is short: %o', (swaps, line) => {
+    expect(replacedLine(swaps)).toBe(line);
+  });
+});
+
+describe('what the shapes mean', () => {
+  it('says what a column is, its height and its brightness, for each question', () => {
+    expect(shapesLine('clock')).toBe(
+      'Each column is a block where people live. Taller means more people. Bright means they can walk to a supermarket that is open.',
+    );
+    expect(shapesLine('needs')).toBe(
+      'Each column is a block where people live. Taller means more people. Bright means they can walk to everything chosen.',
+    );
+  });
+
+  it('says less on a phone, whose key is beside it', () => {
+    expect(SHAPES_BRIEF).toBe('Columns are blocks where people live. Taller means more.');
   });
 });
