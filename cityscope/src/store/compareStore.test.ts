@@ -77,6 +77,17 @@ describe('compareStore', () => {
     expect(compare()).toMatchObject({ a: 'london', b: 'munich' });
   });
 
+  it('brings back only the side the visitor left alone', () => {
+    compare().openWith({ ...PAIR, a: 'sydney', b: 'tokyo', needs: [...PAIR.needs] });
+    compare().ask('clock');
+    expect(compare()).toMatchObject({ a: 'paris', b: 'munich', replaced: { a: 'sydney', b: 'tokyo' } });
+
+    compare().setCity(0, 'berlin');
+    expect(compare().replaced).toEqual({ b: 'tokyo' });
+    compare().ask('needs');
+    expect(compare()).toMatchObject({ a: 'berlin', b: 'tokyo' });
+  });
+
   it('asking the same question again changes nothing', () => {
     open();
     compare().ask('clock');

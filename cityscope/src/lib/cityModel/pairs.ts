@@ -11,8 +11,10 @@ export interface Pair {
 /**
  * The cities whose supermarkets list enough opening hours. The question has to
  * know them before any hours have loaded, so check this list whenever
- * `hours:build` has run: each city's `enough` says what it should be. A city
- * wrongly listed here still says for itself that it can't answer.
+ * `hours:build` has run: each city's `enough` says what it should be. If Munich
+ * or Paris ever leaves it, the stand-ins below and in `clockPartnerFor` must
+ * change too. A city wrongly listed here still says for itself that it can't
+ * answer.
  */
 const CLOCK_CITIES: readonly string[] = ['amsterdam', 'berlin', 'munich', 'paris'];
 

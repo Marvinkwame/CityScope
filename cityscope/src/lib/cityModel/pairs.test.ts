@@ -19,6 +19,18 @@ describe('pairByClock', () => {
   ])('gives open supermarkets a pair that can answer: %o', (asked, given) => {
     expect(pairByClock(asked)).toEqual(given);
   });
+
+  // Fails when Munich or Paris leaves the list, whose stand-ins then have to change too.
+  it('never puts in a city that is not on the list itself', () => {
+    const ids = ['amsterdam', 'berlin', 'london', 'munich', 'new-york', 'paris', 'sydney', 'tokyo'];
+    for (const a of ids) {
+      for (const b of ids.filter((id) => id !== a)) {
+        const pair = pairByClock({ a, b });
+        expect([a, b, canAnswerByClock(pair.a), canAnswerByClock(pair.b)]).toEqual([a, b, true, true]);
+        expect(pair.a).not.toBe(pair.b);
+      }
+    }
+  });
 });
 
 describe('pairRestored', () => {
